@@ -39,6 +39,14 @@ test('space() gives the same result for LF and CRLF', () => {
   equal(list.space('a\r\n\r\nb'), list.space('a\n\nb'))
 })
 
+test('space() splits on carriage returns', () => {
+  equal(list.space('a\rb'), ['a', 'b'])
+})
+
+test('space() splits on form feeds', () => {
+  equal(list.space('a\fb'), ['a', 'b'])
+})
+
 test('space() works from variable', () => {
   let space = list.space
   equal(space('a b'), ['a', 'b'])
