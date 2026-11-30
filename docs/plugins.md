@@ -332,6 +332,8 @@ See also [`oldie`] plugins pack.
 - [`postcss-resolve-urls`] resolves relative urls referenced in `url()`s
 - [`postcss-responsive-images`] adds stylesheets for making
   your images responsive.
+- [`postcss-sketchify`] turns borders, fills and underlines into hand-drawn SVG
+  sketches without changing layout.
 - [`postcss-sprites`] generates CSS sprites from stylesheets.
 - [`postcss-svg`] insert inline SVG to CSS and allows to manage it colors.
 - [`postcss-svg-fallback`] converts SVG in your CSS to PNG files for IE 8.
@@ -958,3 +960,4 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-easy-import`]: https://github.com/TrySound/postcss-easy-import
 [`postcss-spring-easing`]: https://github.com/okikio/postcss-spring-easing
 [`postcss-plugin-ignore-file`]: https://github.com/RiadhAdrani/postcss-plugin-ignore-file
+[`postcss-sketchify`]: https://github.com/ComeToMiCasa/sketchify
