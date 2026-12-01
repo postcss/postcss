@@ -113,6 +113,28 @@ test('accepts different name for base64 maps with UTF-8 encoding', () => {
   is(parse(css).source?.input.map.text, map)
 })
 
+test('accepts upper-case charset in base64 maps', () => {
+  let b64 = Buffer.from(map).toString('base64')
+  let css =
+    'a{}\n/*# sourceMappingURL=data:application/json;' +
+    'charset=UTF-8;base64,' +
+    b64 +
+    ' */'
+
+  is(parse(css).source?.input.map.text, map)
+})
+
+test('accepts upper-case charset in URI maps', () => {
+  let uri = decodeURI(map)
+  let css =
+    'a{}\n/*# sourceMappingURL=data:application/json;' +
+    'charset=UTF-8,' +
+    uri +
+    ' */'
+
+  is(parse(css).source?.input.map.text, map)
+})
+
 test('decodes URI maps', () => {
   let uri = 'data:application/json,' + decodeURI(map)
   let css = `a{}\n/*# sourceMappingURL=${uri} */`
