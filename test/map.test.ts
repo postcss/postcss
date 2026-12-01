@@ -896,4 +896,17 @@ test('absolute sourcemaps have source contents', () => {
   equal(result.map.toJSON().sourcesContent, ['a{}'])
 })
 
+test('keeps source contents when map.from overrides the source', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: {
+      from: 'src/a.css',
+      inline: false
+    },
+    to: 'b.css'
+  })
+  equal(result.map.toJSON().sources, ['src/a.css'])
+  equal(result.map.toJSON().sourcesContent, ['a{}'])
+})
+
 test.run()
