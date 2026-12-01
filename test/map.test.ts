@@ -224,6 +224,16 @@ test('adds source map annotation', () => {
   is(result.css, 'a { }\n/*# sourceMappingURL=b.css.map */')
 })
 
+test('encodes default source map annotation as URL', () => {
+  let result = postcss([() => {}]).process('a { }', {
+    from: 'a.css',
+    map: { inline: false },
+    to: 'b c#1.css'
+  })
+
+  is(result.css, 'a { }\n/*# sourceMappingURL=b%20c%231.css.map */')
+})
+
 test('misses source map annotation, if user ask', () => {
   let css = 'a { }'
   let result = postcss([() => {}]).process(css, {
