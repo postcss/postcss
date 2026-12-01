@@ -396,6 +396,16 @@ test('tokenizes hexadecimal escape', () => {
   ])
 })
 
+test('consumes any whitespace after hexadecimal escape', () => {
+  run('\\0a\t\\09\n\\0b\r\n\\0c\fa', [
+    ['word', '\\0a\t', 0, 3],
+    ['word', '\\09\n', 4, 7],
+    ['word', '\\0b\r\n', 8, 12],
+    ['word', '\\0c\f', 13, 16],
+    ['word', 'a', 17, 17]
+  ])
+})
+
 test('ignore unclosed per token request', () => {
   function token(css, opts) {
     let processor = tokenizer(new Input(css), opts)
