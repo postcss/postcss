@@ -23,6 +23,20 @@ test('space() checks functions', () => {
   equal(list.space('f( )) a( () )'), ['f( ))', 'a( () )'])
 })
 
+test('space() does not split inside square brackets', () => {
+  equal(list.space('[full-start main-start] 1fr [main-end full-end]'), [
+    '[full-start main-start]',
+    '1fr',
+    '[main-end full-end]'
+  ])
+  equal(list.space('repeat(2, [a b] 1fr)'), ['repeat(2, [a b] 1fr)'])
+  equal(list.space('a[href$=".pdf" i] > span'), [
+    'a[href$=".pdf" i]',
+    '>',
+    'span'
+  ])
+})
+
 test('space() does not split on escaped spaces', () => {
   equal(list.space('a\\ b'), ['a\\ b'])
 })
@@ -62,6 +76,14 @@ test('space() ignores parentheses inside comments', () => {
 
 test('comma() splits list by spaces', () => {
   equal(list.comma('a, b'), ['a', 'b'])
+})
+
+test('comma() does not split inside square brackets', () => {
+  equal(list.comma('[a, b], c'), ['[a, b]', 'c'])
+  equal(list.comma('a[x="1,2"], :is([b], [c])'), [
+    'a[x="1,2"]',
+    ':is([b], [c])'
+  ])
 })
 
 test('comma() adds last empty', () => {
