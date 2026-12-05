@@ -289,6 +289,72 @@ test('walkDecls() filters declarations by property regexp', () => {
   is(size, 2)
 })
 
+for (let flags of ['g', 'y']) {
+  test(`walkDecls() independently matches ${flags} regexp filters`, () => {
+    let css = parse('a{color:red;color:blue;outline-color:green;color:black}')
+    let filter = new RegExp('color', flags)
+    filter.lastIndex = 3
+    let expected =
+      flags === 'g' ? ['red', 'blue', 'green', 'black'] : ['red', 'blue', 'black']
+
+    for (let run = 0; run < 2; run++) {
+      let values: string[] = []
+      css.walkDecls(filter, decl => {
+        values.push(decl.value)
+      })
+      equal(values, expected)
+      is(filter.lastIndex, 3)
+    }
+  })
+
+  test(`walkRules() independently matches ${flags} regexp filters`, () => {
+    let css = parse('.a{}.a .b{}.b .a{}.a{}')
+    let filter = new RegExp('\\.a', flags)
+    filter.lastIndex = 2
+    let selectors: string[] = []
+
+    css.walkRules(filter, rule => {
+      selectors.push(rule.selector)
+    })
+
+    equal(
+      selectors,
+      flags === 'g' ? ['.a', '.a .b', '.b .a', '.a'] : ['.a', '.a .b', '.a']
+    )
+    is(filter.lastIndex, 2)
+  })
+
+  test(`walkAtRules() independently matches ${flags} regexp filters`, () => {
+    let css = parse('@media a{}@custom-media b{}@media c{}')
+    let filter = new RegExp('media', flags)
+    filter.lastIndex = 2
+    let params: string[] = []
+
+    css.walkAtRules(filter, atRule => {
+      params.push(atRule.params)
+    })
+
+    equal(params, flags === 'g' ? ['a', 'b', 'c'] : ['a', 'c'])
+    is(filter.lastIndex, 2)
+  })
+}
+
+test('walkDecls() preserves regexp state when callbacks stop or throw', () => {
+  let css = parse('a{color:red;color:blue}')
+  let filter = /color/g
+  filter.lastIndex = 2
+
+  is(css.walkDecls(filter, () => false), false)
+  is(filter.lastIndex, 2)
+
+  throws(() => {
+    css.walkDecls(filter, () => {
+      throw new Error('stop')
+    })
+  }, /stop/)
+  is(filter.lastIndex, 2)
+})
+
 test('walkDecls() breaks declarations filters by regexp', () => {
   let css = parse('@page{a{one:1}}b{one-x:1;two:2}')
   let size = 0
