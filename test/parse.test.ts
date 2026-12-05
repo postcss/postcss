@@ -321,4 +321,46 @@ test('parses a bareword important after a long value in linear time', () => {
   ok(Date.now() - start < 2000)
 })
 
+test('parses separated ! important with trailing spaces or comments', () => {
+  let root = parse(
+    'a { ' +
+      'a: red ! important /* c */; ' +
+      'b: red ! important ; ' +
+      'c: red ! /* c1 */ important /* c2 */; ' +
+      'd: ! important; ' +
+      '}'
+  )
+  let rule = root.first as Rule
+  let [a, b, c, d] = rule.nodes as Declaration[]
+
+  is(a.important, true)
+  is(a.value, 'red')
+  is(a.raws.important, ' ! important /* c */')
+
+  is(b.important, true)
+  is(b.value, 'red')
+  is(b.raws.important, ' ! important ')
+  is(b.raws.value, undefined)
+
+  is(c.important, true)
+  is(c.value, 'red')
+  is(c.raws.important, ' ! /* c1 */ important /* c2 */')
+
+  is(d.important, true)
+  is(d.value, '')
+  is(d.raws.important, '! important')
+})
+
+test('does not treat ! followed by other tokens before important as !important', () => {
+  let root = parse('a { a: red ! foo important; b: red !foo important; }')
+  let rule = root.first as Rule
+  let [a, b] = rule.nodes as Declaration[]
+
+  is(a.important, undefined)
+  is(a.value, 'red ! foo important')
+
+  is(b.important, undefined)
+  is(b.value, 'red !foo important')
+})
+
 test.run()
