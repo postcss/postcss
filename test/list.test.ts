@@ -125,6 +125,36 @@ test('comma() does not treat an escaped slash as a comment', () => {
   equal(list.comma('a\\/* , */ b, c'), ['a\\/*', '*/ b', 'c'])
 })
 
+test('space() preserves escaped trailing spaces', () => {
+  equal(list.space(String.raw`name\ `), [String.raw`name\ `])
+})
+
+test('space() preserves escaped trailing tabs', () => {
+  equal(list.space('name\\\t'), ['name\\\t'])
+})
+
+test('space() trims unescaped padding after an escaped space', () => {
+  equal(list.space(String.raw` name\   second `), [String.raw`name\ `, 'second'])
+})
+
+test('comma() preserves escaped whitespace before the separator', () => {
+  equal(list.comma(String.raw`name\ , serif`), [String.raw`name\ `, 'serif'])
+})
+
+test('comma() respects backslash parity before trailing whitespace', () => {
+  equal(list.comma(String.raw`name\\ , serif`), [String.raw`name\\`, 'serif'])
+  equal(list.comma(String.raw`name\\\ , serif`), [String.raw`name\\\ `, 'serif'])
+  equal(list.comma(String.raw`name\\\\ , serif`), [String.raw`name\\\\`, 'serif'])
+})
+
+test('comma() preserves escaped whitespace-only list items', () => {
+  equal(list.comma(String.raw`,\ ,`), ['', String.raw`\ `, ''])
+})
+
+test('split() preserves escaped whitespace with custom separators', () => {
+  equal(list.split(String.raw`name\ |second`, ['|'], false), [String.raw`name\ `, 'second'])
+})
+
 test('comma() works from variable', () => {
   let comma = list.comma
   equal(comma('a, b'), ['a', 'b'])
