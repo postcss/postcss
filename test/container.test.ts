@@ -905,7 +905,7 @@ test('container.nodes can be sorted', () => {
 
   is(result.join(' '), 'a b c')
 
-  // Sorted nodes have the corect "index".
+  // Sorted nodes have the correct "index".
   is(root.index(b), 1)
 
   // Inserting after a sorted node results in the correct order.
