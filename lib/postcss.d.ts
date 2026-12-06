@@ -167,7 +167,8 @@ declare namespace postcss {
     DocumentProps,
     FilePosition,
     Input,
-    LazyResult,
+    // This is a class, but it’s not re-exported. That’s why it’s exported as type-only here.
+    type LazyResult,
     list,
     Message,
     NewChild,
