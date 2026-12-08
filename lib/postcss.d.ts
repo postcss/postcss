@@ -167,8 +167,6 @@ declare namespace postcss {
     DocumentProps,
     FilePosition,
     Input,
-    // This is a class, but it’s not re-exported. That’s why it’s exported as type-only here.
-    type LazyResult,
     list,
     Message,
     NewChild,
@@ -186,6 +184,9 @@ declare namespace postcss {
     Warning,
     WarningOptions
   }
+  // This is a class, but it’s not re-exported. That’s why it’s exported as type-only here.
+  // A separate `export type` keeps the file readable by TypeScript < 4.5.
+  export type { LazyResult }
 
   export type SourceMap = {
     toJSON(): RawSourceMap
