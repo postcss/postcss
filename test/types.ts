@@ -72,9 +72,4 @@ function parentCanNarrowType(): never | void {
 }
 parentCanNarrowType()
 
-function lazyResultIsAType(lazy: postcss.LazyResult): string {
-  return lazy.css
-}
-console.log(lazyResultIsAType)
-
 export default plugin
