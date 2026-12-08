@@ -167,7 +167,6 @@ declare namespace postcss {
     DocumentProps,
     FilePosition,
     Input,
-    LazyResult,
     list,
     Message,
     NewChild,
@@ -185,6 +184,7 @@ declare namespace postcss {
     Warning,
     WarningOptions
   }
+  export type { LazyResult }
 
   export type SourceMap = {
     toJSON(): RawSourceMap
