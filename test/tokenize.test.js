@@ -264,6 +264,26 @@ test('tokenizes quoted urls with spaces', () => {
   ])
 })
 
+test('tokenizes quoted urls with a comment before the quote', () => {
+  run('url(/* c */"a)b")', [
+    ['word', 'url', 0, 2],
+    ['(', '(', 3],
+    ['comment', '/* c */', 4, 10],
+    ['string', '"a)b"', 11, 15],
+    [')', ')', 16]
+  ])
+})
+
+test('tokenizes quoted urls with a quote inside the comment', () => {
+  run('url(/* " */"a)b")', [
+    ['word', 'url', 0, 2],
+    ['(', '(', 3],
+    ['comment', '/* " */', 4, 10],
+    ['string', '"a)b"', 11, 15],
+    [')', ')', 16]
+  ])
+})
+
 test('tokenizes at-symbol', () => {
   run('@', [['at-word', '@', 0, 0]])
 })
