@@ -547,6 +547,84 @@ test('append() receives array', () => {
   is(b.toString(), 'b{ }')
 })
 
+test('moves a batch across active source and destination iterators', () => {
+  let source = parse('a {}\n b {}\n c {}\n d {}')
+  let target = parse('x {} y {}')
+  let siblings = source.nodes
+  let destination = target.nodes
+  let [a, , c] = siblings
+  let visitedSource: number[] = []
+  let visitedTarget: number[] = []
+
+  source.each((node, index) => {
+    visitedSource.push(index)
+    if (node === a) {
+      target.each((anchor, targetIndex) => {
+        visitedTarget.push(targetIndex)
+        if (targetIndex === 0) target.insertBefore(anchor, [c, a])
+      })
+    }
+  })
+
+  equal(visitedSource, [0, 0, 1])
+  equal(visitedTarget, [0, 3])
+  is(source.nodes, siblings)
+  is(target.nodes, destination)
+  is(source.toString(), '\n b {}\n d {}')
+  equal(target.nodes.slice(0, 2), [c, a])
+  is(a.parent, target)
+  is(c.parent, target)
+})
+
+test('moves a batch within its own container using a retained anchor', () => {
+  let root = parse('a{} b{} c{} d{}')
+  let [a, b, c, d] = root.nodes
+
+  root.insertAfter(c, [d, a])
+
+  equal(root.nodes, [b, c, d, a])
+})
+
+test('calls custom removal hooks in input order for a transfer', () => {
+  let source = parse('a{} b{}')
+  let target = parse('')
+  let removed: unknown[] = []
+  source.removeChild = function (child) {
+    removed.push(child)
+    return Root.prototype.removeChild.call(this, child)
+  }
+  let [a, b] = source.nodes
+
+  target.append([b, a])
+
+  equal(removed, [b, a])
+  equal(target.nodes, [b, a])
+  is(source.nodes.length, 0)
+})
+
+test('inserts before a negative index with the existing splice ordering', () => {
+  let root = parse('a{} b{}')
+  root.insertBefore(-1, 'c{} d{}')
+  is(root.toString(), 'a{}d{}c{} b{}')
+
+  root = parse('a{} b{}')
+  root.insertBefore(-3, 'c{} d{} e{}')
+  is(root.toString(), 'd{}e{}c{}a{} b{}')
+})
+
+test('inserts CSS string batches in order and preserves their leading raw', () => {
+  let root = parse('a{} b{}')
+  root.prepend('')
+  root.prepend(' c{}\nd{}')
+  root.insertAfter(0, ' e{}\nf{}')
+  root.insertBefore(root.last as Rule, 'g{}\nh{}')
+
+  is(root.toString(), ' c{} e{} f{} d{} a{} g{} h{} b{}')
+  for (let node of root.nodes.slice(0, 2)) {
+    is(node.source, undefined)
+  }
+})
+
 test('append() move node on insert', () => {
   let a = parse('a{}')
   let b = parse('b{}')
