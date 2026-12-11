@@ -180,4 +180,17 @@ test('no work result matches lazy result when map is true and the source contain
   equal(noWorkResult.css, lazyResult.css)
 })
 
+test('escapes HTML like stringifier', () => {
+  let css = 'a{content:"</style>"}'
+  let escaped = 'a{content:"\\3c /style>"}'
+  let result = new NoWorkResult(processor, css, { from: '/a.css' })
+  is(result.css, escaped)
+  is(result.toString(), escaped)
+  is(postcss([() => {}]).process(css, { from: '/a.css' }).css, escaped)
+
+  let joined = 'a{}</st/*# sourceMappingURL=a.map */yle>'
+  let clean = new NoWorkResult(processor, joined, { from: '/a.css' })
+  is(clean.css, 'a{}\\3c /style>')
+})
+
 test.run()
