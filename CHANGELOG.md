@@ -2,6 +2,15 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 8.5.35
+
+- Fixed `</style>` escaping without plugins (by CodeRabbit).
+- Fixed `! important` parsing with spaces and comments (by @Asimmirzac).
+- Fixed whitespace after hex escape in tokenizer (by @adityajai119).
+- Fixed `list.space()` with `\r` and `\f` (by @adityajai119).
+- Fixed inline source map with uppercase data URI (by @adityajai119).
+- Fixed `LazyResult` types in CommonJS (by @imssurya).
+
 ## 8.5.34
 
 - Fixed slow parsing of `important` word after a long value (by @g4lb).
