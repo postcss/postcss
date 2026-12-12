@@ -205,6 +205,14 @@ test('throws on property without value', () => {
   }, /:1:5: Unknown word/)
 })
 
+test('parses at-rule with escaped name', () => {
+  let css = parse('@\\6d edia screen { a { color: red } }')
+  let atrule = css.first as AtRule
+  is(atrule.name, '\\6d edia')
+  is(atrule.params, 'screen')
+  is(css.toString(), '@\\6d edia screen { a { color: red } }')
+})
+
 test('throws on nameless at-rule', () => {
   throws(() => {
     parse('@')

@@ -131,6 +131,18 @@ test('tokenizes at-word', () => {
   ])
 })
 
+test('tokenizes at-word with escapes', () => {
+  run('@\\6d edia screen', [
+    ['at-word', '@\\6d edia', 0, 8],
+    ['space', ' '],
+    ['word', 'screen', 10, 15]
+  ])
+  run('@font\\-face{', [
+    ['at-word', '@font\\-face', 0, 10],
+    ['{', '{', 11]
+  ])
+})
+
 test('tokenizes at-word end', () => {
   run('@one{@two()@three""@four;', [
     ['at-word', '@one', 0, 3],
