@@ -303,12 +303,13 @@ await postcss([plugin]).process('a { color: black }', { from })
 
 Since visitors will re-visit node on any changes, just adding children will
 cause an infinite loop. To prevent it, you need to check
-that you already processed this node:
+whether you already processed this node. For example, add a fallback
+`transform` only when the rule does not already contain one:
 
 ```js
     Declaration: {
       'will-change': decl => {
-        if (decl.parent.some(decl => decl.prop === 'transform')) {
+        if (!decl.parent.some(node => node.prop === 'transform')) {
           decl.cloneBefore({ prop: 'transform', value: 'translate3d(0, 0, 0)' })
         }
       }
