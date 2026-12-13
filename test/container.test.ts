@@ -654,6 +654,16 @@ test('insertBefore() receives pre-existing child node - b', () => {
   is(a.toString(), 'a{ z-index: 1; align-items: start; color: red }')
 })
 
+test('insertBefore() keeps the indexed child when moving siblings', () => {
+  let rule = parse('a{color:red;color:blue}').first as Rule
+  rule.insertBefore(1, rule.nodes[0])
+  is(rule.toString(), 'a{color:red;color:blue}')
+
+  rule = parse('a{a:1;b:2;c:3;d:4}').first as Rule
+  rule.insertBefore(3, [rule.nodes[1], rule.nodes[0]])
+  is(rule.toString(), 'a{c:3;b:2;a:1;d:4}')
+})
+
 test('insertBefore() has defined way of adding newlines', () => {
   let root = parse('a {}')
   root.insertBefore(root.first as Rule, 'b {}')
@@ -722,6 +732,16 @@ test('insertAfter() receives pre-existing child node - b', () => {
   declA.after(declC)
 
   is(a.toString(), 'a{ align-items: start; z-index: 1; color: red }')
+})
+
+test('insertAfter() keeps the indexed child when moving siblings', () => {
+  let rule = parse('a{color:red;margin:0;color:blue}').first as Rule
+  rule.insertAfter(1, rule.nodes[0])
+  is(rule.toString(), 'a{margin:0;color:red;color:blue}')
+
+  rule = parse('a{a:1;b:2;c:3;d:4;e:5}').first as Rule
+  rule.insertAfter(2, [rule.nodes[1], rule.nodes[0]])
+  is(rule.toString(), 'a{c:3;b:2;a:1;d:4;e:5}')
 })
 
 test('removeChild() removes by index', () => {
