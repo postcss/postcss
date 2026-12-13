@@ -27,6 +27,16 @@ test('space() does not split on escaped spaces', () => {
   equal(list.space('a\\ b'), ['a\\ b'])
 })
 
+test('space() keeps the whitespace terminating a hex escape', () => {
+  equal(list.space('.\\31 0col > a'), ['.\\31 0col', '>', 'a'])
+  equal(list.space('a\\000031\r\nb c'), ['a\\000031\r\nb', 'c'])
+})
+
+test('space() splits after a hex escape terminator or a seventh digit', () => {
+  equal(list.space('a\\31  b'), ['a\\31', 'b'])
+  equal(list.space('a\\1234567 b'), ['a\\1234567', 'b'])
+})
+
 test('space() ignores whitespace it does not split on', () => {
   equal(list.space('\r'), [])
 })
