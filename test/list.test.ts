@@ -1,5 +1,5 @@
 import { test } from 'uvu'
-import { equal } from 'uvu/assert'
+import { equal, ok } from 'uvu/assert'
 
 import { list } from '../lib/postcss.js'
 
@@ -152,6 +152,19 @@ test('comma() keeps quotes handling for quoted url()', () => {
 
 test('comma() falls back for unclosed url()', () => {
   equal(list.comma('url(a/*b, c'), ['url(a/*b, c'])
+})
+
+test('comma() does not nest unquoted url()', () => {
+  equal(list.comma('url(url(a), b'), ['url(url(a)', 'b'])
+})
+
+test('comma() and space() handle many unclosed url() in linear time', () => {
+  let value = 'url('.repeat(40000)
+  let start = Date.now()
+  equal(list.comma(value), [value])
+  equal(list.comma('a, ' + value), ['a', value])
+  equal(list.space(value), [value])
+  ok(Date.now() - start < 2000)
 })
 
 test('comma() works from variable', () => {
