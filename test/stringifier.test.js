@@ -1,5 +1,5 @@
 let { test } = require('uvu')
-let { equal, is } = require('uvu/assert')
+let { equal, is, ok } = require('uvu/assert')
 
 let {
   AtRule,
@@ -591,6 +591,45 @@ test('supports subclasses with overridden traversal methods', () => {
   })
   custom.stringify(parse(css))
   is(result, css)
+})
+
+test('detects raws in linear time with long whitespace', () => {
+  let spaces = ' '.repeat(100000)
+  let start = Date.now()
+
+  let decl = parse(`a{${spaces}\n  color:black}`)
+  decl.append({ selector: 'b' })
+  decl.last.append({ prop: 'color', value: 'white' })
+  is(
+    decl.toString(),
+    `a{${spaces}\n  color:black}\nb{${spaces}\n  color:white}`
+  )
+
+  let rule = parse(`a{}${spaces}\n  b{}`)
+  rule.append({ name: 'media', params: 'print' })
+  rule.last.append({ selector: 'c' })
+  is(
+    rule.toString(),
+    `a{}${spaces}\n  b{}${spaces}\n  @media print{${spaces}\n    c{}\n}`
+  )
+
+  let comment = parse(`a{}${spaces}\n  /* b */`)
+  comment.append({ selector: 'c' })
+  comment.last.append({ text: 'd' })
+  is(
+    comment.toString(),
+    `a{}${spaces}\n  /* b */${spaces}\n  c{${spaces}\n    /* d */\n}`
+  )
+
+  let close = parse(`a{color:black${spaces}\n  }`)
+  close.append({ selector: 'b' })
+  close.last.append({ prop: 'color', value: 'white' })
+  is(
+    close.toString(),
+    `a{color:black${spaces}\n  }\nb{color:white${spaces}\n}`
+  )
+
+  ok(Date.now() - start < 2000)
 })
 
 test.run()
