@@ -39,7 +39,7 @@ PostCSS needs your support. We are accepting donations at
 </a>
 <br>
 <i><b><a href="https://coderabbit.link/postcss">CodeRabbit</a>: agentic change management</b><br>
-Review, prioritize, understand & secure your PRs.   let me know if this text is good</i>
+Review, prioritize, understand & secure your PRs.</i>
 </div>
 
 ## Plugins
