@@ -60,6 +60,11 @@ test('space() ignores parentheses inside comments', () => {
   equal(list.space('f(/* ) */ a)'), ['f(/* ) */ a)'])
 })
 
+test('space() does not treat /* inside unquoted url() as a comment', () => {
+  equal(list.space('url(img/*.png) red'), ['url(img/*.png)', 'red'])
+  equal(list.space('a url(b/*c) d'), ['a', 'url(b/*c)', 'd'])
+})
+
 test('comma() splits list by spaces', () => {
   equal(list.comma('a, b'), ['a', 'b'])
 })
@@ -123,6 +128,30 @@ test('comma() does not treat /* inside quotes as a comment', () => {
 
 test('comma() does not treat an escaped slash as a comment', () => {
   equal(list.comma('a\\/* , */ b, c'), ['a\\/*', '*/ b', 'c'])
+})
+
+test('comma() does not treat /* inside unquoted url() as a comment', () => {
+  equal(list.comma('url(img/*.png), red'), ['url(img/*.png)', 'red'])
+})
+
+test('comma() detects url() case-insensitively', () => {
+  equal(list.comma('URL(img/*.png), red'), ['URL(img/*.png)', 'red'])
+})
+
+test('comma() does not end unquoted url() on an escaped parenthesis', () => {
+  equal(list.comma('url(a\\)/*b), c'), ['url(a\\)/*b)', 'c'])
+})
+
+test('comma() still skips commas in comments after url()', () => {
+  equal(list.comma('url(a), /* , */ b'), ['url(a)', '/* , */ b'])
+})
+
+test('comma() keeps quotes handling for quoted url()', () => {
+  equal(list.comma('url( "a/*b" ), c'), ['url( "a/*b" )', 'c'])
+})
+
+test('comma() falls back for unclosed url()', () => {
+  equal(list.comma('url(a/*b, c'), ['url(a/*b, c'])
 })
 
 test('comma() works from variable', () => {
