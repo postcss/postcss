@@ -1,5 +1,5 @@
 import { spy } from 'nanospy'
-import { SourceMapGenerator } from 'source-map-js'
+import { SourceMapConsumer, SourceMapGenerator } from 'source-map-js'
 import { test } from 'uvu'
 import { equal, instance, is, not, throws, type } from 'uvu/assert'
 
@@ -191,6 +191,35 @@ test('escapes HTML like stringifier', () => {
   let joined = 'a{}</st/*# sourceMappingURL=a.map */yle>'
   let clean = new NoWorkResult(processor, joined, { from: '/a.css' })
   is(clean.css, 'a{}\\3c /style>')
+})
+
+test('keeps source map positions after escaped HTML', () => {
+  let css = 'a{content:"</style>"}b{color:red}'
+  let prev = new SourceMapGenerator({ file: 'a.css' })
+  for (let column = 0; column < css.length; column++) {
+    prev.addMapping({
+      generated: { column, line: 1 },
+      original: { column, line: 1 },
+      source: 'a.scss'
+    })
+  }
+  let opts = {
+    from: '/a.css',
+    map: { annotation: false, inline: false, prev: prev.toString() },
+    to: '/b.css'
+  }
+
+  let result = new NoWorkResult(processor, css, opts)
+  is(result.css, 'a{content:"\\3c /style>"}b{color:red}')
+  let consumer = new SourceMapConsumer(result.map.toJSON())
+  let b = consumer.originalPositionFor({
+    column: result.css.indexOf('b{'),
+    line: 1
+  })
+  equal(b, { column: css.indexOf('b{'), line: 1, name: null, source: 'a.scss' })
+
+  let broken = new NoWorkResult(processor, 'a{content:"</style>"', opts)
+  is(broken.css, 'a{content:"\\3c /style>"')
 })
 
 test.run()
