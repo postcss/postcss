@@ -2,7 +2,7 @@ import { test } from 'uvu'
 import { equal, instance, is, throws } from 'uvu/assert'
 import * as v8 from 'v8'
 
-import postcss, { Declaration, Input, Root, Rule } from '../lib/postcss.js'
+import postcss, { Declaration, Document, Input, Root, Rule } from '../lib/postcss.js'
 
 test('rehydrates a JSON AST', () => {
   let cssWithMap = postcss().process(
@@ -77,6 +77,29 @@ test('does not allow to change prototype', () => {
   )
   // @ts-expect-error
   equal(typeof node.hijacked, 'undefined')
+})
+
+
+test('rehydrates a Document JSON AST', () => {
+  let doc = postcss.document({
+    nodes: [postcss.parse('a { color: red }'), postcss.parse('b { color: blue }')]
+  })
+
+  let rehydrated = postcss.fromJSON(JSON.parse(JSON.stringify(doc.toJSON())))
+  if (!(rehydrated instanceof Document)) throw new Error('Expected Document')
+  is(rehydrated.nodes.length, 2)
+  instance(rehydrated.nodes[0], Root)
+  is(rehydrated.nodes[0].parent, rehydrated)
+  is(rehydrated.toString(), 'a { color: red }b { color: blue }')
+})
+
+test('forwards inputs when rehydrating an array of nodes', () => {
+  let root = postcss.parse('a { color: red }')
+  let json = JSON.parse(JSON.stringify(root.toJSON()))
+  let inputs = json.inputs.map((i: any) => new Input(i.css, i))
+  let rehydrated = (postcss.fromJSON as any)(json.nodes, inputs)
+  instance(rehydrated[0], Rule)
+  is(rehydrated[0].source?.input, inputs[0])
 })
 
 test.run()
