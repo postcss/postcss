@@ -90,8 +90,6 @@ Or enable plugins directly in CSS using [`postcss-use`]:
 - [`postcss-color-hsl`]: transforms CSS Colors 4 `hsl()` to more compatible
   `hsl()` or `hsla()`.
 - [`postcss-color-hwb`] transforms `hwb()` to widely compatible `rgb()`.
-- [`postcss-color-image`] supports `image(<color>)` syntax
-  allowing to use a solid color as an image.
 - [`postcss-color-rebeccapurple`] supports the `rebeccapurple` color.
 - [`postcss-color-rgb`]: transforms CSS Colors 4 `rgb()` to more compatible
   `rgb()` or `rgba()`.
@@ -102,8 +100,6 @@ Or enable plugins directly in CSS using [`postcss-use`]:
 - [`postcss-custom-selectors`] adds custom aliases for selectors.
 - [`postcss-extend`] supports spec-approximate `@extend` for rules
   and placeholders, recursively.
-- [`postcss-font-format-keywords`] transforms keywords in `@font-face` rule’s
-  `format()` function to widely supported strings.
 - [`postcss-font-normalize`] to normalize font, especially `font-family`.
 - [`postcss-font-variant`] transpiles human-readable `font-variant`
   to more widely supported CSS.
@@ -406,8 +402,6 @@ See also plugins in modular minifier [`cssnano`].
 - [`postcss-alias`] creates shorter aliases for properties.
 - [`postcss-alias-atrules`] creates shorter aliases for at-rules.
 - [`postcss-all-link-colors`] insert colors for link-related pseudo-classes.
-- [`postcss-border`] adds shorthand for width and color of all borders
-  in `border` property.
 - [`postcss-border-shortcut`] PostCSS plugin for assign default `border` type
   if not expressed.
 - [`postcss-button`] creates buttons.
@@ -610,7 +604,7 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-attribute-selector-prefix`]: https://github.com/GitScrum/postcss-attribute-selector-prefix
 [`postcss-gradient-transparency-fix`]: https://github.com/gilmoreorless/postcss-gradient-transparency-fix
 [`postcss-vertical-rhythm-function`]: https://github.com/F21/postcss-vertical-rhythm-function
-[`postcss-pseudo-class-any-button`]: https://github.com/andrepolischuk/postcss-pseudo-class-any-button
+[`postcss-pseudo-class-any-button`]: https://www.npmjs.com/package/postcss-pseudo-class-any-button
 [`postcss-pseudo-elements-content`]: https://github.com/omgovich/postcss-pseudo-elements-content
 [`postcss-pseudo-element-cases`]: https://github.com/timelsass/postcss-pseudo-element-cases
 [`postcss-pseudo-element-colons`]: https://github.com/timelsass/postcss-pseudo-element-colons
@@ -682,7 +676,6 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-conic-gradient`]: https://github.com/csstools/postcss-conic-gradient
 [`postcss-convert-values`]: https://github.com/ben-eb/postcss-convert-values
 [`postcss-flexbugs-fixes`]: https://github.com/luisrudge/postcss-flexbugs-fixes
-[`postcss-font-format-keywords`]: https://github.com/valtlai/postcss-font-format-keywords
 [`postcss-font-normalize`]: https://github.com/iahu/postcss-font-normalize
 [`postcss-hash-classname`]: https://github.com/ctxhou/postcss-hash-classname
 [`postcss-oldschool-grid`]: https://github.com/lordgiotto/postcss-oldschool-grid
@@ -704,7 +697,7 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-smooth-shadow`]: https://github.com/postcss/postcss-smooth-shadow/
 [`postcss-smooth-corners`]: https://github.com/postcss/postcss-smooth-corners
 [`postcss-filter-stream`]: https://www.npmjs.com/package/postcss-filter-stream
-[`postcss-gradientfixer`]: https://github.com/hallvors/postcss-gradientfixer
+[`postcss-gradientfixer`]: https://www.npmjs.com/package/postcss-gradientfixer
 [`postcss-image-inliner`]: https://github.com/bezoerb/postcss-image-inliner
 [`postcss-modular-scale`]: https://github.com/kristoferjoseph/postcss-modular-scale
 [`postcss-normalize-url`]: https://github.com/ben-eb/postcss-normalize-url
@@ -722,7 +715,7 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-conditionals`]: https://github.com/andyjansson/postcss-conditionals
 [`postcss-custom-media`]: https://github.com/csstools/postcss-plugins/tree/main/plugins/postcss-custom-media
 [`postcss-default-unit`]: https://github.com/antyakushev/postcss-default-unit
-[`postcss-flexboxfixer`]: https://github.com/hallvors/postcss-flexboxfixer
+[`postcss-flexboxfixer`]: https://www.npmjs.com/package/postcss-flexboxfixer
 [`postcss-font-awesome`]: https://github.com/dan-gamble/postcss-font-awesome
 [`postcss-font-variant`]: https://github.com/postcss/postcss-font-variant
 [`postcss-lazyimagecss`]: https://github.com/Jeff2Ma/postcss-lazyimagecss
@@ -737,7 +730,7 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-cachebuster`]: https://github.com/glebmachine/postcss-cachebuster
 [`postcss-color-alpha`]: https://github.com/avanes/postcss-color-alpha
 [`postcss-color-scale`]: https://github.com/kristoferjoseph/postcss-color-scale
-[`postcss-color-short`]: https://github.com/andrepolischuk/postcss-color-short
+[`postcss-color-short`]: https://www.npmjs.com/package/postcss-color-short
 [`postcss-copy-assets`]: https://github.com/shutterstock/postcss-copy-assets
 [`postcss-data-packer`]: https://github.com/Ser-Gen/postcss-data-packer
 [`postcss-easysprites`]: https://github.com/glebmachine/postcss-easysprites
@@ -775,7 +768,6 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-autoreset`]: https://github.com/maximkoretskiy/postcss-autoreset
 [`postcss-color-hcl`]: https://github.com/devgru/postcss-color-hcl
 [`postcss-color-hwb`]: https://github.com/postcss/postcss-color-hwb
-[`postcss-color-image`]: https://github.com/valtlai/postcss-color-image
 [`postcss-color-mix`]: https://github.com/iamstarkov/postcss-color-mix
 [`postcss-color-yiq`]: https://github.com/ben-eb/postcss-color-yiq
 [`postcss-filter-mq`]: https://github.com/simeydotme/postcss-filter-mq
@@ -824,7 +816,6 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-sprites`]: https://github.com/2createStudio/postcss-sprites
 [`postcss-assets`]: https://github.com/borodean/postcss-assets
 [`postcss-atroot`]: https://github.com/OEvgeny/postcss-atroot
-[`postcss-border`]: https://github.com/andrepolischuk/postcss-border
 [`postcss-button`]: https://github.com/francoisromain/postcss-button
 [`postcss-center`]: https://github.com/jedmao/postcss-center
 [`postcss-circle`]: https://github.com/jedmao/postcss-circle
@@ -832,7 +823,7 @@ See also plugins in modular minifier [`cssnano`].
 [`postcss-extend`]: https://github.com/travco/postcss-extend
 [`postcss-fakeid`]: https://github.com/pathsofdesign/postcss-fakeid
 [`postcss-filter`]: https://github.com/alanev/postcss-filter
-[`postcss-hidden`]: https://github.com/lukelarsen/postcss-hidden
+[`postcss-hidden`]: https://www.npmjs.com/package/postcss-hidden
 [`postcss-import`]: https://github.com/postcss/postcss-import
 [`postcss-nested-import`]: https://github.com/eriklharper/postcss-nested-import
 [`postcss-layout`]: https://github.com/arccoza/postcss-layout
