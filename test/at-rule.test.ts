@@ -54,4 +54,17 @@ test('at-rule without body has no nodes property', () => {
   type(layer.nodes, 'undefined')
 })
 
+
+test('handles container methods on childless at-rule', () => {
+  let root = parse('@import "a.css";')
+  let rule = root.first as AtRule
+
+  is(rule.every(() => false), true)
+  is(rule.some(() => true), false)
+  is(rule.index(rule), -1)
+  is(rule.removeAll(), rule)
+  type(rule.nodes, 'undefined')
+  is(rule.toString(), '@import "a.css"')
+})
+
 test.run()
