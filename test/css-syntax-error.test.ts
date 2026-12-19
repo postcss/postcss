@@ -573,4 +573,23 @@ test('set plugin automatically in async', async () => {
   is(error.plugin, 'async-plugin')
 })
 
+for (let [name, eol] of [
+  ['LF', '\n'],
+  ['CRLF', '\r\n'],
+  ['CR', '\r'],
+  ['FF', '\f']
+]) {
+  test(`counts ${name} as a line break in syntax errors`, () => {
+    let error = parseError(`a{b:c}${eol}d{e:f}${eol}g{h}`)
+
+    equal([error.line, error.column], [3, 3])
+    equal(error.input!.line, 3)
+    equal(error.input!.column, 3)
+    equal(
+      stripAnsi(error.showSourceCode(false)),
+      ['  1 | a{b:c}', '  2 | d{e:f}', '> 3 | g{h}', '    |   ^'].join('\n')
+    )
+  })
+}
+
 test.run()
