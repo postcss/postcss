@@ -1,5 +1,5 @@
 let { test } = require('uvu')
-let { equal, is, throws } = require('uvu/assert')
+let { equal, is, ok, throws } = require('uvu/assert')
 
 let { Input } = require('../lib/postcss')
 let tokenizer = require('../lib/tokenize')
@@ -444,6 +444,78 @@ test('provides correct position', () => {
   is(processor.position(), 12)
   processor.nextToken()
   is(processor.position(), 12)
+})
+
+test('tracks unclosed quote types independently', () => {
+  run(
+    "'\\' \"ok\"",
+    [
+      ['string', "'\\", 0, 1],
+      ['string', "' ", 2, 3],
+      ['string', '"ok"', 4, 7]
+    ],
+    { ignoreErrors: true }
+  )
+  run(
+    '"\\" \'ok\'',
+    [
+      ['string', '"\\', 0, 1],
+      ['string', '" ', 2, 3],
+      ['string', "'ok'", 4, 7]
+    ],
+    { ignoreErrors: true }
+  )
+})
+
+test('throws after cached unclosed token when ignoreUnclosed is off', () => {
+  let single = tokenizer(new Input("'\\'"))
+  equal(single.nextToken({ ignoreUnclosed: true }), ['string', "'\\", 0, 1])
+  throws(() => {
+    single.nextToken()
+  }, /:1:3: Unclosed string/)
+
+  let dbl = tokenizer(new Input('"\\"'))
+  equal(dbl.nextToken({ ignoreUnclosed: true }), ['string', '"\\', 0, 1])
+  throws(() => {
+    dbl.nextToken()
+  }, /:1:3: Unclosed string/)
+
+  let url = tokenizer(new Input('url(url('))
+  equal(url.nextToken(), ['word', 'url', 0, 2])
+  equal(url.nextToken({ ignoreUnclosed: true }), ['brackets', '(', 3, 3])
+  equal(url.nextToken(), ['word', 'url', 4, 6])
+  throws(() => {
+    url.nextToken()
+  }, /:1:8: Unclosed bracket/)
+})
+
+test('tokenizes unclosed strings and urls in linear time', () => {
+  let start = Date.now()
+
+  let singleTokens = tokenize("'" + "\\'".repeat(20000), { ignoreErrors: true })
+  is(singleTokens.length, 20001)
+  equal(singleTokens[0], ['string', "'\\", 0, 1])
+  equal(singleTokens[20000], ['string', "'", 40000, 40001])
+
+  let doubleTokens = tokenize('"' + '\\"'.repeat(20000), { ignoreErrors: true })
+  is(doubleTokens.length, 20001)
+  equal(doubleTokens[0], ['string', '"\\', 0, 1])
+  equal(doubleTokens[20000], ['string', '"', 40000, 40001])
+
+  let escapedUrlTokens = tokenize('url(\\)'.repeat(20000), {
+    ignoreErrors: true
+  })
+  is(escapedUrlTokens.length, 60000)
+  equal(escapedUrlTokens[0], ['word', 'url', 0, 2])
+  equal(escapedUrlTokens[1], ['brackets', '(', 3, 3])
+  equal(escapedUrlTokens[2], ['word', '\\)', 4, 5])
+
+  let unclosedUrlTokens = tokenize('url('.repeat(40000), { ignoreErrors: true })
+  is(unclosedUrlTokens.length, 80000)
+  equal(unclosedUrlTokens[0], ['word', 'url', 0, 2])
+  equal(unclosedUrlTokens[1], ['brackets', '(', 3, 3])
+
+  ok(Date.now() - start < 2000)
 })
 
 test.run()

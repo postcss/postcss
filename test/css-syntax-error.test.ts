@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import * as pico from 'picocolors'
 import stripAnsi = require('strip-ansi')
 import { test } from 'uvu'
-import { equal, is, match, type } from 'uvu/assert'
+import { equal, is, match, ok, type } from 'uvu/assert'
 
 import postcss, {
   CssSyntaxError,
@@ -571,6 +571,15 @@ test('set plugin automatically in async', async () => {
     postcss([plugin]).process('a{}', { from: undefined })
   )
   is(error.plugin, 'async-plugin')
+})
+
+test('highlights adjacent line with repeated unclosed quotes in linear time', () => {
+  let line = "'" + "\\'".repeat(20000)
+  let error = parseError(`@\n${line}`)
+  let start = Date.now()
+  let code = error.showSourceCode(true)
+  is(stripAnsi(code), `> 1 | @\n    | ^\n  2 | ${line}`)
+  ok(Date.now() - start < 2000)
 })
 
 test.run()
