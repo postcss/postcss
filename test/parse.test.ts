@@ -363,4 +363,13 @@ test('does not treat ! followed by other tokens before important as !important',
   is(b.value, 'red !foo important')
 })
 
+test('parses leading at-rule comments in linear time', () => {
+  let params = '/**/ '.repeat(128000) + 'xy'
+  let start = Date.now()
+  let root = parse(`@a ${params};`)
+  let atRule = root.first as AtRule
+  is(atRule.params, 'xy')
+  ok(Date.now() - start < 2000)
+})
+
 test.run()
