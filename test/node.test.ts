@@ -973,4 +973,36 @@ test('rangeBy() supports multi-root documents', () => {
   })
 })
 
+for (let [name, eol] of [
+  ['LF', '\n'],
+  ['CRLF', '\r\n'],
+  ['CR', '\r'],
+  ['FF', '\f']
+]) {
+  test(`positionInside() counts ${name} as a line break`, () => {
+    let source = `a {${eol}  one: 1${eol}  2${eol}  3;}`
+    let one = (parse(source).first as Rule).first as Declaration
+    let offset = source.indexOf('3')
+
+    equal(one.positionInside(offset - one.source!.start!.offset), {
+      column: 3,
+      line: 4,
+      offset
+    })
+  })
+
+  test(`positionBy() without offsets counts ${name} as a line break`, () => {
+    let css = parse(`a {${eol}  one: 1;${eol}  two: 2}`)
+    let a = css.first as Rule
+    let two = a.last as Declaration
+    delete (two.source!.start as { offset?: number }).offset
+
+    equal(two.positionBy({ index: 2 }), {
+      column: 5,
+      line: 3,
+      offset: two.source!.input.css.indexOf('two') + 2
+    })
+  })
+}
+
 test.run()

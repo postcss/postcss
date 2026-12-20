@@ -44,7 +44,7 @@ test('should has false at hasBOM property', () => {
 test('parses carrier return', () => {
   throws(() => {
     parse('@font-face{ font:(\r/*);} body { a: "a*/)} a{}"}')
-  }, /:1:46: Unclosed string/)
+  }, /:2:27: Unclosed string/)
 })
 
 test('saves source file', () => {
