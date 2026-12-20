@@ -97,6 +97,8 @@ CSS is rebuilt when they change.
 for (let message of result.messages) {
   if (message.type === 'dependency') {
     watcher.addFile(message.file)
+  } else if (message.type === 'missing-dependency') {
+    watcher.waitForFileCreation(message.file)
   } else if (message.type === 'dir-dependency' && message.glob) {
     watcher.addPattern(file.join(message.dir, message.glob))
   } else if (message.type === 'dir-dependency') {
