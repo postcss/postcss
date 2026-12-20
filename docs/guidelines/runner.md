@@ -97,8 +97,6 @@ CSS is rebuilt when they change.
 for (let message of result.messages) {
   if (message.type === 'dependency') {
     watcher.addFile(message.file)
-  } else if (message.type === 'missing-dependency') {
-    watcher.addMissingFile(message.file)
   } else if (message.type === 'dir-dependency' && message.glob) {
     watcher.addPattern(file.join(message.dir, message.glob))
   } else if (message.type === 'dir-dependency') {
@@ -109,6 +107,9 @@ for (let message of result.messages) {
 
 For a `missing-dependency` message, rebuild the CSS when the file at
 `message.file` appears. Its continued absence should not trigger a rebuild.
+For example, webpack loaders can call [`this.addMissingDependency(message.file)`].
+
+[`this.addMissingDependency(message.file)`]: https://webpack.js.org/api/loaders/#thisaddmissingdependency
 
 Directories should be watched recursively by default, but `dir-dependency`
 messages may contain an optional `glob` property indicating which files
