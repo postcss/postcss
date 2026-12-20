@@ -906,4 +906,18 @@ test('absolute sourcemaps have source contents', () => {
   equal(result.map.toJSON().sourcesContent, ['a{}'])
 })
 
+test('loads a map with spaces and a hash in its filename', () => {
+  mkdirSync(dir, { recursive: true })
+  let file = join(dir, 'b c#1.css.map')
+  writeFileSync(file, '{"version":3,"sources":[],"names":[],"mappings":""}')
+  try {
+    let prev = new PreviousMap('/*# sourceMappingURL=b%20c%231.css.map */', {
+      from: join(dir, 'b c#1.css')
+    })
+    is(prev.mapFile, file)
+  } finally {
+    unlinkSync(file)
+  }
+})
+
 test.run()
