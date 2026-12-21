@@ -906,6 +906,23 @@ test('absolute sourcemaps have source contents', () => {
   equal(result.map.toJSON().sourcesContent, ['a{}'])
 })
 
+test('applies previous map with absolute paths', () => {
+  let result1 = postcss([() => {}]).process('a{}', {
+    from: '/dir/src/a.css',
+    map: { inline: false },
+    to: '/dir/build/b.css'
+  })
+  let result2 = postcss([() => {}]).process(result1.css, {
+    from: '/dir/build/b.css',
+    map: { absolute: true, inline: false, prev: result1.map },
+    to: '/dir/dist/c.css'
+  })
+  equal(result2.map.toJSON().sources, [
+    pathToFileURL('/dir/src/a.css').toString()
+  ])
+  equal(result2.map.toJSON().sourcesContent, ['a{}'])
+})
+
 test('loads a map with spaces and a hash in its filename', () => {
   mkdirSync(dir, { recursive: true })
   let file = join(dir, 'b c#1.css.map')
