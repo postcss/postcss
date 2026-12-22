@@ -858,6 +858,18 @@ let fooToBar: Plugin = {
   }
 }
 
+test('revisits a rule after assigning selectors', () => {
+  let seen: string[] = []
+  let observer: Plugin = {
+    postcssPlugin: 'observe',
+    Rule(rule) {
+      seen.push(rule.selector)
+    }
+  }
+  postcss([observer, fooToBar]).process('.foo {}', { from: undefined }).sync()
+  equal(seen, ['.foo', '.bar'])
+})
+
 let mixins: Plugin = {
   postcssPlugin: 'mixin',
   prepare() {
@@ -1069,6 +1081,7 @@ for (let funcType of ['sync', 'async']) {
         ['DeclarationExit', 'color: blue'],
         ['RuleExit', '.first'],
         ['AtRuleExit', 'media'],
+        ...(funcType === 'sync' ? [['Rule', '.bar'], ['RuleExit', '.bar']] : []),
         ['Rule', 'b'],
         ['Declaration', 'color: red'],
         ['DeclarationExit', 'color: green'],
@@ -1196,6 +1209,7 @@ for (let funcType of ['sync', 'async']) {
         ['DeclarationExit', 'color: blue'],
         ['RuleExit', '.first'],
         ['AtRuleExit', 'media'],
+        ...(funcType === 'sync' ? [['Rule', '.bar'], ['RuleExit', '.bar']] : []),
         ['Rule', 'b'],
         ['Declaration', 'color: red'],
         ['DeclarationExit', 'color: green'],
