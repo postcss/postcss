@@ -26,6 +26,16 @@ test('fromOffset() returns line and column', () => {
   equal(input.fromOffset(5), { col: 2, line: 2 })
 })
 
+test('error() accepts options after an offset', () => {
+  let input = new Input('a {\n  b: c\n}')
+  let error = input.error('Test', 6, { plugin: 'test-plugin' })
+  is(error.line, 2)
+  is(error.column, 3)
+  is(error.plugin, 'test-plugin')
+  is(error.input!.offset, 6)
+  is(error.message, 'test-plugin: <css input>:2:3: Test')
+})
+
 test('origin() returns false without source map', () => {
   let input = new Input('a {\n}')
   is(input.origin(1, 1), false)
