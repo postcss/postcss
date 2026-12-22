@@ -951,4 +951,25 @@ test('loads a map with a literal percent sign in its filename', () => {
   }
 })
 
+test('keeps source contents when map.from overrides the source', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: {
+      from: 'src/a.css',
+      inline: false
+    },
+    to: 'b.css'
+  })
+  equal(result.map.toJSON().sources, ['src/a.css'])
+  equal(result.map.toJSON().sourcesContent, ['a{}'])
+})
+
+test('keeps separate sources for multiple inputs with map.from', () => {
+  let root = postcss.parse('a{}', { from: 'a.css' })
+  root.append(postcss.parse('b{}', { from: 'b.css' }))
+  let result = root.toResult({ map: { from: 'one.css', inline: false }, to: 'c.css' })
+  equal(result.map.toJSON().sources, ['a.css', 'b.css'])
+  equal(result.map.toJSON().sourcesContent, ['a{}', 'b{}'])
+})
+
 test.run()
