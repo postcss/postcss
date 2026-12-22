@@ -40,6 +40,19 @@ test('push() adds child without checks', () => {
   type(rule.last?.raws.before, 'undefined')
 })
 
+test('releases iterator indexes when callbacks throw', () => {
+  let root = parse('a { color: red }')
+  let fail = (): never => {
+    throw new Error('stop')
+  }
+  throws(() => root.each(fail), /stop/)
+  throws(() => {
+    root.walkDecls(fail)
+  }, /stop/)
+  equal(Reflect.get(root, 'indexes'), {})
+  equal(Reflect.get(root.first!, 'indexes'), {})
+})
+
 test('each() iterates', () => {
   let rule = parse('a { a: 1; b: 2 }').first as Rule
   let indexes: number[] = []
