@@ -221,4 +221,27 @@ test('rebases sources of a previous map like lazy result', () => {
   is(absolute.map.toJSON().sources[0], pathToFileURL('src/a.scss').href)
 })
 
+test('keeps the rest of a previous map when rebasing sources', () => {
+  let prev = {
+    ignoreList: [1],
+    mappings: 'AAAAA,ACAAC',
+    names: ['x', 'y'],
+    sources: ['a.scss', 'b.scss', 'c.scss'],
+    sourcesContent: ['a', 'b', 'c'],
+    version: 3
+  }
+  let result = postcss([])
+    .process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev: JSON.stringify(prev) },
+      to: 'dist/a.css'
+    })
+    .map.toJSON()
+  equal(result.sources, ['../src/a.scss', '../src/b.scss', '../src/c.scss'])
+  equal(result.sourcesContent, ['a', 'b', 'c'])
+  equal(result.names, ['x', 'y'])
+  is(result.mappings, 'AAAAA,ACAAC')
+  equal(result.ignoreList, [1])
+})
+
 test.run()
