@@ -51,6 +51,12 @@ test('receive array in selectors', () => {
   is(rule.selector, 'em, strong')
 })
 
+test('uses the outer comma when saving selector spacing', () => {
+  let rule = new Rule({ selector: ':is(a,b),\nc' })
+  rule.selectors = ['em', 'strong']
+  is(rule.selector, 'em,\nstrong')
+})
+
 test('saves separator in selectors', () => {
   let rule = new Rule({ selector: 'i,\nb' })
   rule.selectors = ['em', 'strong']
