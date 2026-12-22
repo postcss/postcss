@@ -1,5 +1,6 @@
 import { spy } from 'nanospy'
 import { SourceMapGenerator } from 'source-map-js'
+import { pathToFileURL } from 'url'
 import { test } from 'uvu'
 import { equal, instance, is, not, throws, type } from 'uvu/assert'
 
@@ -191,6 +192,33 @@ test('escapes HTML like stringifier', () => {
   let joined = 'a{}</st/*# sourceMappingURL=a.map */yle>'
   let clean = new NoWorkResult(processor, joined, { from: '/a.css' })
   is(clean.css, 'a{}\\3c /style>')
+})
+
+test('rebases sources of a previous map like lazy result', () => {
+  let prev = {
+    file: 'a.css',
+    mappings: 'AAAA,C,CAACA',
+    names: ['x'],
+    sources: ['a.scss'],
+    sourcesContent: ['a {}'],
+    version: 3
+  }
+  let opts = (map: object): object => ({
+    from: 'src/a.css',
+    map: { inline: false, prev: JSON.stringify(prev), ...map },
+    to: 'dist/a.css'
+  })
+
+  let result = postcss([]).process('a{}', opts({})).map.toJSON()
+  equal(result.sources, ['../src/a.scss'])
+  equal(result.sourcesContent, ['a {}'])
+  is(result.mappings, 'AAAA,C,CAACA')
+
+  let noContent = postcss([]).process('a{}', opts({ sourcesContent: false }))
+  is(noContent.map.toJSON().sourcesContent, undefined)
+
+  let absolute = postcss([]).process('a{}', opts({ absolute: true }))
+  is(absolute.map.toJSON().sources[0], pathToFileURL('src/a.scss').href)
 })
 
 test.run()
