@@ -203,6 +203,41 @@ test('uses map.absolute and map.from like lazy result', () => {
   equal(result.map.toJSON().sourcesContent, ['a{}'])
 })
 
+test('keeps URL in from with map.absolute', () => {
+  for (let from of ['file:///src/a.css', 'https://example.com/a.css']) {
+    for (let plugins of [[], [() => {}]]) {
+      let result = postcss(plugins).process('a{}', {
+        from,
+        map: { absolute: true, inline: false }
+      })
+      equal(result.map.toJSON().sources, [from])
+      equal(result.map.toJSON().sourcesContent, ['a{}'])
+    }
+  }
+})
+
+test('keeps sources content of copied previous map', () => {
+  let from = resolve('a.css')
+  let check = (source: string, map: SourceMapOptions): void => {
+    let prev = new SourceMapGenerator({ file: 'a.css' })
+    prev.addMapping({
+      generated: { column: 0, line: 1 },
+      original: { column: 0, line: 1 },
+      source
+    })
+    prev.setSourceContent(source, 'original')
+    let result = postcss([]).process('a{}', {
+      from,
+      map: { inline: false, prev: prev.toString(), ...map }
+    })
+    equal(result.map.toJSON().sources, [source])
+    equal(result.map.toJSON().sourcesContent, ['original'])
+  }
+
+  check('a.scss', { from: 'a.scss' })
+  check(pathToFileURL(from).href, { absolute: true })
+})
+
 test('escapes HTML like stringifier', () => {
   let css = 'a{content:"</style>"}'
   let escaped = 'a{content:"\\3c /style>"}'
