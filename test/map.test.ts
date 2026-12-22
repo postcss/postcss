@@ -273,7 +273,7 @@ test('uses user path in annotation, relative to options.to', () => {
   is(result.css, 'a { }\n/*# sourceMappingURL=maps/b.map */')
   let map = consumer(result.map)
 
-  is(map.file, join('..', 'b.css'))
+  is(map.file, '../b.css')
   is(
     map.originalPositionFor({ column: 0, line: 1 }).source,
     '../../source/a.css'
@@ -607,6 +607,14 @@ test('uses input file name as output file name', () => {
     map: { inline: false }
   })
   is(result.map.toJSON().file, 'a.css')
+})
+
+test('uses / in output file name on every platform', () => {
+  let result = doubler.process('a{}', {
+    from: join('dir', 'a.css'),
+    map: { inline: false }
+  })
+  is(result.map.toJSON().file, 'dir/a.css')
 })
 
 test('uses to.css as default output name', () => {
