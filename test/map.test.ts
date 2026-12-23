@@ -951,4 +951,48 @@ test('loads a map with a literal percent sign in its filename', () => {
   }
 })
 
+for (let [name, eol] of [
+  ['LF', '\n'],
+  ['CRLF', '\r\n'],
+  ['CR', '\r'],
+  ['FF', '\f']
+]) {
+  test(`counts ${name} as a line break in generated positions`, () => {
+    let css = `a{${eol}/*${eol}*/b:c}${eol}${eol}d{e:f}`
+    let result = postcss([() => {}]).process(css, {
+      from: 'a.css',
+      map: { annotation: false, inline: false },
+      to: 'b.css'
+    })
+    is(result.css, css)
+
+    let positions: number[][] = []
+    consumer(result.map).eachMapping((i: any) => {
+      equal(
+        [i.generatedLine, i.generatedColumn],
+        [i.originalLine, i.originalColumn]
+      )
+      positions.push([i.generatedLine, i.generatedColumn])
+    })
+    equal(positions, [
+      [1, 0],
+      [2, 0],
+      [3, 1],
+      [3, 2],
+      [3, 5],
+      [5, 0],
+      [5, 2],
+      [5, 5]
+    ])
+
+    let second = postcss.parse(css, {
+      from: 'b.css',
+      map: { prev: result.map.toJSON() }
+    })
+    let start = second.last!.source!.start!
+    let origin = second.source!.input.origin(start.line, start.column)
+    equal(origin && [origin.line, origin.column], [5, 1])
+  })
+}
+
 test.run()
