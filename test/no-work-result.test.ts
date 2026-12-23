@@ -244,4 +244,43 @@ test('keeps the rest of a previous map when rebasing sources', () => {
   equal(result.ignoreList, [1])
 })
 
+test('resolves sourceRoot of a previous map once', () => {
+  let prev = {
+    mappings: 'AAAA,CCAA',
+    names: [],
+    sourceRoot: 'scss',
+    sources: ['a.scss', '../a.scss'],
+    version: 3
+  }
+  let result = postcss([])
+    .process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev: JSON.stringify(prev) },
+      to: 'dist/a.css'
+    })
+    .map.toJSON()
+  equal(result.sources, ['../src/scss/a.scss', '../src/a.scss'])
+  is(result.mappings, 'AAAA,CCAA')
+  is(result.sourceRoot, undefined)
+})
+
+test('keeps previous content of a source with the same path as the input', () => {
+  let prev = {
+    mappings: 'AAAA',
+    names: [],
+    sources: ['a.css'],
+    sourcesContent: ['a { }'],
+    version: 3
+  }
+  let result = postcss([])
+    .process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev: JSON.stringify(prev) },
+      to: 'dist/a.css'
+    })
+    .map.toJSON()
+  equal(result.sources, ['../src/a.css'])
+  equal(result.sourcesContent, ['a { }'])
+})
+
 test.run()
