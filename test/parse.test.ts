@@ -155,6 +155,24 @@ test('parses an unquoted url with spaces', () => {
   is(decl.value, 'url( /b/*.png )')
 })
 
+test('parses a quoted url with a comment before the quote', () => {
+  let root = parse('a{background:url(/* c */"a)b")}')
+  let rule = root.first as Rule
+  let decl = rule.first as Declaration
+
+  is(decl.value, 'url(/* c */"a)b")')
+  is(root.toString(), 'a{background:url(/* c */"a)b")}')
+})
+
+test('parses a quoted url with comments and a quote inside the comment', () => {
+  let root = parse(`a{background:url(/*a*//*b*/'a)b')}`)
+  let rule = root.first as Rule
+  let decl = rule.first as Declaration
+
+  is(decl.value, `url(/*a*//*b*/'a)b')`)
+  is(root.toString(), `a{background:url(/*a*//*b*/'a)b')}`)
+})
+
 test('keeps a space-separated url as a function', () => {
   let root = parse('a{--x:url (bar(baz);qux)}')
   let rule = root.first as Rule
