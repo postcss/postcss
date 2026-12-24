@@ -251,4 +251,124 @@ test('escapes HTML like stringifier', () => {
   is(clean.css, 'a{}\\3c /style>')
 })
 
+test('rebases sources of a previous map like lazy result', () => {
+  let prev = {
+    file: 'a.css',
+    mappings: 'AAAA,C,CAACA',
+    names: ['x'],
+    sources: ['a.scss'],
+    sourcesContent: ['a {}'],
+    version: 3
+  }
+  let opts = (map: object): object => ({
+    from: 'src/a.css',
+    map: { inline: false, prev: JSON.stringify(prev), ...map },
+    to: 'dist/a.css'
+  })
+
+  let result = postcss([]).process('a{}', opts({})).map.toJSON()
+  equal(result.sources, ['../src/a.scss'])
+  equal(result.sourcesContent, ['a {}'])
+  is(result.mappings, 'AAAA,C,CAACA')
+
+  let noContent = postcss([]).process('a{}', opts({ sourcesContent: false }))
+  is(noContent.map.toJSON().sourcesContent, undefined)
+
+  let absolute = postcss([]).process('a{}', opts({ absolute: true }))
+  is(absolute.map.toJSON().sources[0], pathToFileURL('src/a.scss').href)
+})
+
+test('keeps the rest of a previous map when rebasing sources', () => {
+  let prev = {
+    ignoreList: [1],
+    mappings: 'AAAAA,ACAAC',
+    names: ['x', 'y'],
+    sources: ['a.scss', 'b.scss', 'c.scss'],
+    sourcesContent: ['a', 'b', 'c'],
+    version: 3
+  }
+  let result = postcss([])
+    .process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev: JSON.stringify(prev) },
+      to: 'dist/a.css'
+    })
+    .map.toJSON()
+  equal(result.sources, ['../src/a.scss', '../src/b.scss', '../src/c.scss'])
+  equal(result.sourcesContent, ['a', 'b', 'c'])
+  equal(result.names, ['x', 'y'])
+  is(result.mappings, 'AAAAA,ACAAC')
+  equal(result.ignoreList, [1])
+})
+
+test('resolves sourceRoot of a previous map once', () => {
+  let prev = {
+    mappings: 'AAAA,CCAA',
+    names: [],
+    sourceRoot: 'scss',
+    sources: ['a.scss', '../a.scss'],
+    sourcesContent: ['a', 'parent'],
+    version: 3
+  }
+  let result = postcss([])
+    .process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev: JSON.stringify(prev) },
+      to: 'dist/a.css'
+    })
+    .map.toJSON()
+  equal(result.sources, ['../src/scss/a.scss', '../src/a.scss'])
+  equal(result.sourcesContent, ['a', 'parent'])
+  is(result.mappings, 'AAAA,CCAA')
+  is(result.sourceRoot, undefined)
+})
+
+test('keeps previous content of a source with the same path as the input', () => {
+  let prev = {
+    mappings: 'AAAA',
+    names: [],
+    sources: ['a.css'],
+    sourcesContent: ['a { }'],
+    version: 3
+  }
+  let result = postcss([])
+    .process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev: JSON.stringify(prev) },
+      to: 'dist/a.css'
+    })
+    .map.toJSON()
+  equal(result.sources, ['../src/a.css'])
+  equal(result.sourcesContent, ['a { }'])
+})
+
+test('adds missing content of the input next to a previous map', () => {
+  let process = (
+    sourcesContent: (null | string)[],
+    absolute = false
+  ): string[] | undefined =>
+    postcss([])
+      .process('a{}', {
+        from: 'src/a.css',
+        map: {
+          absolute,
+          inline: false,
+          prev: JSON.stringify({
+            mappings: 'AAAA,CCAA',
+            names: [],
+            sources: ['a.css', 'b.scss'],
+            sourcesContent,
+            version: 3
+          }),
+          sourcesContent: true
+        },
+        to: 'dist/a.css'
+      })
+      .map.toJSON().sourcesContent
+  equal(process([null, null]), ['a{}', null])
+  equal(process([null, 'b']), ['a{}', 'b'])
+  equal(process(['', 'b']), ['', 'b'])
+  equal(process([null, 'b'], true), ['a{}', 'b'])
+})
+
 test.run()
