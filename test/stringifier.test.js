@@ -88,6 +88,26 @@ test('clones raw from first node', () => {
   is(str.raw(root.last, 'between', 'beforeOpen'), '')
 })
 
+test('ignores at-rules without a body in brace style cloning', () => {
+  let spaces = parse('@import "a.css";\na {}')
+  spaces.append({ selector: 'b' }, { name: 'media', nodes: [], params: 'tv' })
+  is(spaces.toString(), '@import "a.css";\na {}\nb {}\n@media tv {}')
+
+  let compress = parse('@import "a.css" ;\na{}')
+  compress.append({ selector: 'b' })
+  is(compress.toString(), '@import "a.css" ;\na{}\nb{}')
+
+  let single = parse('@import "a.css";')
+  single.append({ selector: 'b' })
+  is(single.toString(), '@import "a.css";\nb {}')
+})
+
+test('does not clone comments before a brace', () => {
+  let root = parse('a /* 1 *//* 2 */{}')
+  root.append({ selector: 'b' })
+  is(root.toString(), 'a /* 1 *//* 2 */{}\nb {}')
+})
+
 test('indents by default', () => {
   let root = new Root()
   root.append(new AtRule({ name: 'page' }))
