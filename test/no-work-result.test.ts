@@ -1,4 +1,5 @@
 import { spy } from 'nanospy'
+import { resolve } from 'path'
 import { SourceMapGenerator } from 'source-map-js'
 import { pathToFileURL } from 'url'
 import { test } from 'uvu'
@@ -7,6 +8,7 @@ import { equal, instance, is, not, throws, type } from 'uvu/assert'
 import NoWorkResult from '../lib/no-work-result.js'
 import parse from '../lib/parse.js'
 import postcss = require('../lib/postcss.js')
+import type { AcceptedPlugin, SourceMapOptions } from '../lib/postcss.js'
 import Processor from '../lib/processor.js'
 import stringify = require('../lib/stringify.js')
 
@@ -179,6 +181,61 @@ test('no work result matches lazy result when map is true and the source contain
   })
 
   equal(noWorkResult.css, lazyResult.css)
+})
+
+test('uses map.absolute and map.from like lazy result', () => {
+  let from = resolve('src/a.css')
+  let sources = (plugins: AcceptedPlugin[], map: SourceMapOptions): string[] =>
+    postcss(plugins)
+      .process('a{}', { from, map: { inline: false, ...map }, to: 'dist/a.css' })
+      .map.toJSON().sources
+
+  equal(sources([], { absolute: true }), [pathToFileURL(from).href])
+  equal(sources([() => {}], { absolute: true }), [pathToFileURL(from).href])
+
+  equal(sources([], { from: 'b.css' }), ['b.css'])
+  equal(sources([() => {}], { from: 'b.css' }), ['b.css'])
+
+  let result = postcss([]).process('a{}', {
+    from,
+    map: { absolute: true, inline: false }
+  })
+  equal(result.map.toJSON().sourcesContent, ['a{}'])
+})
+
+test('keeps URL in from with map.absolute', () => {
+  for (let from of ['file:///src/a.css', 'https://example.com/a.css']) {
+    for (let plugins of [[], [() => {}]]) {
+      let result = postcss(plugins).process('a{}', {
+        from,
+        map: { absolute: true, inline: false }
+      })
+      equal(result.map.toJSON().sources, [from])
+      equal(result.map.toJSON().sourcesContent, ['a{}'])
+    }
+  }
+})
+
+test('keeps sources content of copied previous map', () => {
+  let from = resolve('a.css')
+  let check = (source: string, map: SourceMapOptions): void => {
+    let prev = new SourceMapGenerator({ file: 'a.css' })
+    prev.addMapping({
+      generated: { column: 0, line: 1 },
+      original: { column: 0, line: 1 },
+      source
+    })
+    prev.setSourceContent(source, 'original')
+    let result = postcss([]).process('a{}', {
+      from,
+      map: { inline: false, prev: prev.toString(), ...map }
+    })
+    equal(result.map.toJSON().sources, [source])
+    equal(result.map.toJSON().sourcesContent, ['original'])
+  }
+
+  check('a.scss', { from: 'a.scss' })
+  check(pathToFileURL(from).href, { absolute: true })
 })
 
 test('escapes HTML like stringifier', () => {
