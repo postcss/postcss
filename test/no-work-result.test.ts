@@ -250,6 +250,7 @@ test('resolves sourceRoot of a previous map once', () => {
     names: [],
     sourceRoot: 'scss',
     sources: ['a.scss', '../a.scss'],
+    sourcesContent: ['a', 'parent'],
     version: 3
   }
   let result = postcss([])
@@ -260,6 +261,7 @@ test('resolves sourceRoot of a previous map once', () => {
     })
     .map.toJSON()
   equal(result.sources, ['../src/scss/a.scss', '../src/a.scss'])
+  equal(result.sourcesContent, ['a', 'parent'])
   is(result.mappings, 'AAAA,CCAA')
   is(result.sourceRoot, undefined)
 })
@@ -281,6 +283,30 @@ test('keeps previous content of a source with the same path as the input', () =>
     .map.toJSON()
   equal(result.sources, ['../src/a.css'])
   equal(result.sourcesContent, ['a { }'])
+})
+
+test('adds missing content of the input next to a previous map', () => {
+  let process = (sourcesContent: (null | string)[]): string[] | undefined =>
+    postcss([])
+      .process('a{}', {
+        from: 'src/a.css',
+        map: {
+          inline: false,
+          prev: JSON.stringify({
+            mappings: 'AAAA,CCAA',
+            names: [],
+            sources: ['a.css', 'b.scss'],
+            sourcesContent,
+            version: 3
+          }),
+          sourcesContent: true
+        },
+        to: 'dist/a.css'
+      })
+      .map.toJSON().sourcesContent
+  equal(process([null, null]), ['a{}', null])
+  equal(process([null, 'b']), ['a{}', 'b'])
+  equal(process(['', 'b']), ['', 'b'])
 })
 
 test.run()
