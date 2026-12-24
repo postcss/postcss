@@ -286,11 +286,15 @@ test('keeps previous content of a source with the same path as the input', () =>
 })
 
 test('adds missing content of the input next to a previous map', () => {
-  let process = (sourcesContent: (null | string)[]): string[] | undefined =>
+  let process = (
+    sourcesContent: (null | string)[],
+    absolute = false
+  ): string[] | undefined =>
     postcss([])
       .process('a{}', {
         from: 'src/a.css',
         map: {
+          absolute,
           inline: false,
           prev: JSON.stringify({
             mappings: 'AAAA,CCAA',
@@ -307,6 +311,7 @@ test('adds missing content of the input next to a previous map', () => {
   equal(process([null, null]), ['a{}', null])
   equal(process([null, 'b']), ['a{}', 'b'])
   equal(process(['', 'b']), ['', 'b'])
+  equal(process([null, 'b'], true), ['a{}', 'b'])
 })
 
 test.run()
