@@ -266,6 +266,22 @@ test('walkDecls() filters declarations by property name', () => {
   is(size, 2)
 })
 
+test('walkDecls() filters declarations regardless of property case', () => {
+  let css = parse('a{color:red;COLOR:blue;--x:1;--X:2}')
+  let values: string[] = []
+
+  css.walkDecls('color', decl => {
+    values.push(decl.value)
+  })
+  equal(values, ['red', 'blue'])
+
+  values = []
+  css.walkDecls('--x', decl => {
+    values.push(decl.value)
+  })
+  equal(values, ['1'])
+})
+
 test('walkDecls() breaks declarations filter by name', () => {
   let css = parse('@page{a{one:1}}b{one:1;two:2}')
   let size = 0
@@ -452,6 +468,17 @@ test('walkAtRules() filters at-rules by name', () => {
   })
 
   is(size, 3)
+})
+
+test('walkAtRules() filters at-rules regardless of name case', () => {
+  let css = parse('@media x{}@MEDIA y{}')
+  let params: string[] = []
+
+  css.walkAtRules('media', atrule => {
+    params.push(atrule.params)
+  })
+
+  equal(params, ['x', 'y'])
 })
 
 test('walkAtRules() breaks name filter', () => {
