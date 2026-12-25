@@ -53,6 +53,23 @@ test('keeps explicitly set raws.before on inserted node', () => {
   is(css.toString(), '/*a*//*new*/\n\n/*b*/')
 })
 
+test('does not copy a stray semicolon to another node', () => {
+  let css = '@font-face {};\na {}'
+  is(parse(css).prepend('b {}').toString(), 'b {}\n@font-face {};\na {}')
+  is(parse(css).append('b {}').toString(), '@font-face {};\na {}\nb {}')
+
+  let root = parse(';a {}\nb {}')
+  root.first?.remove()
+  is(root.toString(), 'b {}')
+})
+
+test('does not copy a property hack to another node', () => {
+  let css = 'color: red; *zoom: 1'
+  let top = { prop: 'top', value: '0' }
+  is(parse(css).prepend(top).toString(), 'top: 0; color: red; *zoom: 1')
+  is(parse(css).append(top).toString(), 'color: red; *zoom: 1; top: 0')
+})
+
 test('updates raws.before on node moved from another root', () => {
   let css1 = parse('a{}\nb{}')
   let css2 = parse('em{}\n\n\nstrong{}')
