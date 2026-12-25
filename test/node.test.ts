@@ -1012,6 +1012,17 @@ test('rangeBy() returns range for index and endIndex after AST mutations', () =>
   })
 })
 
+test('rangeBy() finds a final word when embedded CSS was reformatted', () => {
+  let root = parse('a{}', { document: '<style>a {}</style>' })
+  root.source!.start = { column: 8, line: 1, offset: 7 }
+  // @ts-expect-error Custom syntax without end offset
+  root.source!.end = { column: 11, line: 1 }
+  equal(root.rangeBy({ word: '}' }), {
+    end: { column: 12, line: 1, offset: 11 },
+    start: { column: 11, line: 1, offset: 10 }
+  })
+})
+
 test('rangeBy() supports multi-root documents', () => {
   let root = parse('a {} b {}', { document: '<style>a {} b {}</style>' })
   is(root.source?.input.css, 'a {} b {}')
