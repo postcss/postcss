@@ -622,6 +622,19 @@ test('rangeBy() keeps an empty root at offset zero', () => {
   equal(root.rangeBy().end, { column: 1, line: 1, offset: 0 })
 })
 
+test('rangeBy() keeps an empty root inside a document at its own end', () => {
+  let root = parse('', { document: '<style></style>' })
+  equal(root.rangeBy().end, { column: 1, line: 1, offset: 0 })
+})
+
+test('rangeBy() does not expand a range starting at EOF', () => {
+  let root = parse('a{}')
+  let end = { column: 4, line: 1, offset: 3 }
+  equal(root.rangeBy({ start: { column: 4, line: 1 } }), { end, start: end })
+  equal(root.rangeBy({ index: 3 }), { end, start: end })
+  equal(root.rangeBy({ endIndex: 3, index: 3 }), { end, start: end })
+})
+
 test('rangeBy() expands a zero-width range on a non-empty root', () => {
   let root = parse('a{}')
   equal(root.rangeBy({ endIndex: 1, index: 1 }).end, {
