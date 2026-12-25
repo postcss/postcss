@@ -665,6 +665,21 @@ test('rangeBy() supports inclusive root ends from custom syntaxes', () => {
   })
 })
 
+test('rangeBy() handles an inclusive root column with an exclusive offset', () => {
+  let root = parse('a{}')
+  root.source!.end = { column: 3, line: 1, offset: 3 }
+  equal(root.rangeBy().end, { column: 4, line: 1, offset: 3 })
+})
+
+test('rangeBy() respects an explicit range over the last character', () => {
+  let root = parse('a{}\n')
+  root.source!.end = { column: 4, line: 1, offset: 3 }
+  equal(root.rangeBy({ endIndex: 4, index: 3 }), {
+    end: { column: 1, line: 2, offset: 4 },
+    start: { column: 4, line: 1, offset: 3 }
+  })
+})
+
 test('rangeBy() finds the root end without an offset', () => {
   let root = parse('a{}')
   delete (root.source!.end as { offset?: number }).offset
