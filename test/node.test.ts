@@ -654,6 +654,17 @@ test('rangeBy() preserves the root end after a trailing newline', () => {
   equal(root.rangeBy().end, { column: 1, line: 2, offset: 5 })
 })
 
+test('rangeBy() supports inclusive root ends from custom syntaxes', () => {
+  let root = parse('a{}')
+  // @ts-expect-error Custom syntax without offsets
+  root.source!.end = { column: 3, line: 1 }
+  equal(root.rangeBy().end, { column: 4, line: 1, offset: 3 })
+  equal(root.rangeBy({ word: '}' }), {
+    end: { column: 4, line: 1, offset: 3 },
+    start: { column: 3, line: 1, offset: 2 }
+  })
+})
+
 test('rangeBy() finds the root end without an offset', () => {
   let root = parse('a{}')
   delete (root.source!.end as { offset?: number }).offset
