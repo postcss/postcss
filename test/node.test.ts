@@ -617,6 +617,20 @@ test('rangeBy() returns range', () => {
   })
 })
 
+test('rangeBy() keeps an empty root at offset zero', () => {
+  let root = parse('')
+  equal(root.rangeBy().end, { column: 1, line: 1, offset: 0 })
+})
+
+test('rangeBy() expands a zero-width range on a non-empty root', () => {
+  let root = parse('a{}')
+  equal(root.rangeBy({ endIndex: 1, index: 1 }).end, {
+    column: 3,
+    line: 1,
+    offset: 2
+  })
+})
+
 test('rangeBy() ends at the same position for a root and its only rule', () => {
   let root = parse('a{}')
   equal(root.rangeBy(), root.first!.rangeBy())
