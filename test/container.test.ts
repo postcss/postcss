@@ -280,6 +280,14 @@ test('walkDecls() filters declarations regardless of property case', () => {
     values.push(decl.value)
   })
   equal(values, ['1'])
+
+  // Only ASCII letters fold: U+212A KELVIN SIGN is not the letter k
+  let kelvin = parse('a{bac\u212Aground:red}')
+  values = []
+  kelvin.walkDecls('background', decl => {
+    values.push(decl.value)
+  })
+  equal(values, [])
 })
 
 test('walkDecls() breaks declarations filter by name', () => {
@@ -479,6 +487,12 @@ test('walkAtRules() filters at-rules regardless of name case', () => {
   })
 
   equal(params, ['x', 'y'])
+
+  params = []
+  parse('@\u212Aeyframes x{}').walkAtRules('keyframes', atrule => {
+    params.push(atrule.params)
+  })
+  equal(params, [])
 })
 
 test('walkAtRules() breaks name filter', () => {
