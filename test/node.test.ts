@@ -617,6 +617,25 @@ test('rangeBy() returns range', () => {
   })
 })
 
+test('rangeBy() ends at the same position for a root and its only rule', () => {
+  let root = parse('a{}')
+  equal(root.rangeBy(), root.first!.rangeBy())
+})
+
+test('rangeBy() preserves the root end after a trailing newline', () => {
+  let root = parse('a{}\r\n')
+  equal(root.rangeBy().end, { column: 1, line: 2, offset: 5 })
+})
+
+test('rangeBy() finds the root end without an offset', () => {
+  let root = parse('a{}')
+  delete (root.source!.end as { offset?: number }).offset
+  equal(root.rangeBy({ word: '}' }), {
+    end: { column: 4, line: 1, offset: 3 },
+    start: { column: 3, line: 1, offset: 2 }
+  })
+})
+
 test('rangeBy() returns range when offsets are missing', () => {
   let css = parse('a {  one: X  }')
   let a = css.first as Rule
