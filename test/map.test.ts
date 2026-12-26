@@ -213,6 +213,122 @@ test('changes previous source map', () => {
   })
 })
 
+test('keeps the Sass source of a declaration value', () => {
+  let css = 'div {\n  color: red; }'
+  let prev = {
+    file: 'style.css',
+    mappings: 'AAEA,AAAA,GAAG,CAAC;EACA,KAAK,EAHD,GAAG,GAIV',
+    names: [],
+    sources: ['style.scss'],
+    version: 3
+  }
+  let result = postcss([() => {}]).process(css, {
+    from: 'style.css',
+    map: { inline: false, prev }
+  })
+
+  let map = consumer(result.map)
+  equal(map.originalPositionFor({ column: 9, line: 2 }), {
+    column: 8,
+    line: 1,
+    name: null,
+    source: 'style.scss'
+  })
+  equal(map.originalPositionFor({ column: 2, line: 2 }), {
+    column: 4,
+    line: 4,
+    name: null,
+    source: 'style.scss'
+  })
+})
+
+test('moves previous mappings with a multiline declaration', () => {
+  let prev = new SourceMapGenerator({ file: 'a.css' })
+  prev.addMapping({
+    generated: { column: 9, line: 1 },
+    name: 'top',
+    original: { column: 4, line: 2 },
+    source: 'a.scss'
+  })
+  prev.addMapping({
+    generated: { column: 2, line: 2 },
+    original: { column: 6, line: 3 },
+    source: 'a.scss'
+  })
+  let processor = postcss((root: Root) => {
+    root.walkRules(rule => {
+      rule.selector = 'section'
+    })
+  })
+  let result = processor.process('a{margin:1px\n  2px}', {
+    from: 'src/a.css',
+    map: { inline: false, prev },
+    to: 'out/b.css'
+  })
+
+  is(result.css, 'section{margin:1px\n  2px}')
+  let map = consumer(result.map)
+  equal(map.originalPositionFor({ column: 15, line: 1 }), {
+    column: 4,
+    line: 2,
+    name: 'top',
+    source: '../src/a.scss'
+  })
+  equal(map.originalPositionFor({ column: 2, line: 2 }), {
+    column: 6,
+    line: 3,
+    name: null,
+    source: '../src/a.scss'
+  })
+})
+
+test('keeps value positions and gaps when a copy needs a semicolon', () => {
+  let prev = new SourceMapGenerator({ file: 'a.css' })
+  prev.addMapping({
+    generated: { column: 8, line: 1 },
+    original: { column: 5, line: 3 },
+    source: 'a.scss'
+  })
+  prev.addMapping({ generated: { column: 9, line: 1 } })
+  let result = doubler.process('a{color:red}', {
+    from: 'a.css',
+    map: { inline: false, prev }
+  })
+
+  is(result.css, 'a{color:red;color:red}')
+  let map = consumer(result.map)
+  for (let column of [8, 18]) {
+    is(map.originalPositionFor({ column, line: 1 }).source, 'a.scss')
+    is(map.originalPositionFor({ column: column + 1, line: 1 }).source, null)
+  }
+})
+
+test('keeps nearby positions when a declaration changes', () => {
+  let prev = new SourceMapGenerator({ file: 'a.css' })
+  for (let column of [2, 4, 6, 8, 10, 12]) {
+    prev.addMapping({
+      generated: { column, line: 1 },
+      original: { column, line: 1 },
+      source: 'a.scss'
+    })
+  }
+  let processor = postcss((root: Root) => {
+    root.walkDecls('y', decl => {
+      decl.value = '20'
+    })
+  })
+  let result = processor.process('a{x:1;y:2;z:3}', {
+    from: 'a.css',
+    map: { inline: false, prev }
+  })
+
+  is(result.css, 'a{x:1;y:20;z:3}')
+  let map = consumer(result.map)
+  is(map.originalPositionFor({ column: 4, line: 1 }).column, 4)
+  is(map.originalPositionFor({ column: 8, line: 1 }).column, 6)
+  is(map.originalPositionFor({ column: 13, line: 1 }).column, 12)
+})
+
 test('adds source map annotation', () => {
   let css = 'a { }/*# sourceMappingURL=a.css.map */'
   let result = postcss([() => {}]).process(css, {
