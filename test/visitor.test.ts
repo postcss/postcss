@@ -1745,4 +1745,60 @@ test('returns undefined from prev() and next() without siblings', () => {
   is(called, 2)
 })
 
+test('replaceValues() only re-visits changed declarations and their parents', async () => {
+  let visits: string[] = []
+  let expectedVisits = ['1rem', 'red', 'a', '2rem', 'b', '16px', 'a']
+  let processor = postcss({
+    Declaration(decl) {
+      visits.push(decl.value)
+    },
+    postcssPlugin: 'rem-to-px',
+    RuleExit(rule) {
+      visits.push(rule.selector)
+      if (visits.length > expectedVisits.length) {
+        throw new Error('Unexpected re-visit')
+      }
+      rule.replaceValues(/1rem/g, { fast: 'rem' }, '16px')
+    }
+  })
+  let css = 'a{margin:1rem;color:red}b{padding:2rem}'
+  let expected = 'a{margin:16px;color:red}b{padding:2rem}'
+
+  is(processor.process(css, { from: undefined }).css, expected)
+  equal(visits, expectedVisits)
+
+  visits = []
+  is((await processor.process(css, { from: undefined })).css, expected)
+  equal(visits, expectedVisits)
+})
+
+test('replaceValues() re-visits a rule changed before its children', () => {
+  let values: string[] = []
+  let plugin: Plugin = {
+    postcssPlugin: 'rem-to-px',
+    Rule(rule) {
+      values.push((rule.first as Declaration).value)
+      if (values.length > 2) throw new Error('Unexpected re-visit')
+      rule.replaceValues('1rem', '16px')
+    }
+  }
+  let result = postcss(plugin).process('a{margin:1rem}', { from: undefined })
+  is(result.css, 'a{margin:16px}')
+  equal(values, ['1rem', '16px'])
+})
+
+test('removeAll() stops re-visiting an empty rule', () => {
+  let visits = 0
+  let plugin: Plugin = {
+    postcssPlugin: 'clear',
+    Rule(rule) {
+      visits += 1
+      if (visits > 2) throw new Error('Unexpected re-visit')
+      rule.removeAll()
+    }
+  }
+  is(postcss(plugin).process('a{color:red}', { from: undefined }).css, 'a{}')
+  is(visits, 2)
+})
+
 test.run()
