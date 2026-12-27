@@ -33,9 +33,7 @@ declare namespace Container {
   export type NewChild =
     | ChildProps
     | Node
-    | readonly ChildProps[]
     | readonly Node[]
-    | readonly string[]
     | string
     | undefined
 
