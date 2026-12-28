@@ -144,6 +144,16 @@ test('each() breaks iteration', () => {
   equal(indexes, [0])
 })
 
+test('each() supports nested iteration of the same container', () => {
+  let rule = parse('a { a: 1; b: 2; c: 3 }').first as Rule
+  let props: string[] = []
+  rule.each(i => {
+    props.push((i as Declaration).prop)
+    rule.each(() => {})
+  })
+  equal(props, ['a', 'b', 'c'])
+})
+
 test('each() allows to change children', () => {
   let rule = parse('a { a: 1; b: 2 }').first as Rule
   let props: string[] = []
@@ -197,6 +207,19 @@ test('walk() breaks iteration', () => {
 
   is(result, false)
   equal(indexes, [0])
+})
+
+test('walk() reuses iterator keys', () => {
+  let root = parse(example)
+  let keys: string[][] = []
+  for (let i = 0; i < 3; i++) {
+    root.walk(() => {
+      keys.push(Object.keys(Reflect.get(root, 'indexes')))
+      return false
+    })
+    root.walk(() => {})
+  }
+  equal(keys, [['1'], ['1'], ['1']])
 })
 
 test('walk() adds CSS position to error stack', () => {
