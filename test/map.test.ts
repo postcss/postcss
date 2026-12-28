@@ -601,6 +601,18 @@ test('generates map for node created manually', () => {
   })
 })
 
+test('maps the end of a node without source', () => {
+  let result = postcss((root: Root) => {
+    delete root.first!.source
+  }).process('a{b:c}', {
+    from: 'a.css',
+    map: { inline: false }
+  })
+  let map = consumer(result.map)
+  is(map.originalPositionFor({ column: 2, line: 1 }).source, 'a.css')
+  is(map.originalPositionFor({ column: 5, line: 1 }).source, '<no source>')
+})
+
 test('uses input file name as output file name', () => {
   let result = doubler.process('a{}', {
     from: 'a.css',
