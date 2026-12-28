@@ -215,6 +215,28 @@ test('clone() works with null in raws', () => {
   equal(Object.keys(clone.raws), ['value'])
 })
 
+test('clone() does not copy internal iterator state', () => {
+  let root = parse('a { color: red; }')
+  let clone: Root | undefined
+  root.walk(() => {
+    if (!clone) clone = root.clone()
+  })
+  type((clone as any).indexes, 'undefined')
+  type((clone as any).lastEach, 'undefined')
+})
+
+test('clone() on proxy does not mutate original descendants', () => {
+  let root = parse('a { color: red; }')
+  let rule = root.first as Rule
+  let decl = rule.first as Declaration
+  type((decl as any).proxyCache, 'undefined')
+
+  let clone = (rule as any).toProxy().clone() as Rule
+  type((decl as any).proxyCache, 'undefined')
+  is(clone.toString(), 'a { color: red; }')
+  is(clone.first?.parent, clone)
+})
+
 test('cloneBefore() clones and insert before current node', () => {
   let rule = new Rule({ raws: { after: '' }, selector: 'a' })
   rule.append({ prop: 'z-index', raws: { before: '' }, value: '1' })

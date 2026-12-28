@@ -924,4 +924,25 @@ test('ignores undefined on adding', () => {
   is(rule.parent!.toString(), 'a { a: 1; b: 2; c: 3 }')
 })
 
+test('walk() descends into replacement node after replaceWith()', () => {
+  let root = parse('a { color: red; } b { color: green; }')
+  let values: string[] = []
+  let inTree: boolean[] = []
+
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      let clone = node.clone()
+      ;(node.first as Declaration).value = 'blue'
+      node.replaceWith(clone)
+    } else if (node.type === 'decl') {
+      values.push(node.value)
+      inTree.push(node.parent?.parent === root)
+    }
+  })
+
+  equal(values, ['red', 'green'])
+  equal(inTree, [true, true])
+  is(root.toString(), 'a { color: red; } b { color: green; }')
+})
+
 test.run()
