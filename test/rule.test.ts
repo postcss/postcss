@@ -98,4 +98,22 @@ test('uses different spaces for empty rules', () => {
   is(root.toString(), 'a{}\nb{\n a:1\n}\nem{\n top:0\n}')
 })
 
+test('ignores commas inside selectors when saving separator', () => {
+  let selectors = [
+    "[foo='a,b']",
+    ':is(.a,.b)',
+    '.a\\,b',
+    '.a /* , */'
+  ]
+  for (let selector of selectors) {
+    let rule = new Rule({ selector: selector + ',\n  .c' })
+    rule.selectors = [...rule.selectors, '.d']
+    is(rule.selector, selector + ',\n  .c,\n  .d')
+
+    let single = new Rule({ raws: { between: ' ' }, selector })
+    single.selectors = [selector, '.d']
+    is(single.selector, selector + ', .d')
+  }
+})
+
 test.run()
