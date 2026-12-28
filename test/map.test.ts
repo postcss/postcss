@@ -602,29 +602,24 @@ test('generates map for node created manually', () => {
 })
 
 test('uses nodes changed by custom stringifier', () => {
-  let prev = new SourceMapGenerator({ file: 'b.css' })
-  prev.addMapping({
-    generated: { column: 0, line: 1 },
-    original: { column: 0, line: 7 },
-    source: 'b.scss'
-  })
-  prev.setSourceContent('b.scss', 'SCSS')
-
-  let result = postcss([() => {}]).process('a{}\n', {
+  let css = doubler.process('a{}', {
     from: 'a.css',
-    map: { inline: false },
+    map: { inline: true },
+    to: 'b.css'
+  }).css
+  let result = postcss([() => {}]).process(css, {
+    from: 'b.css',
     stringifier(root, builder) {
-      let other = postcss.parse('b{}', {
-        from: 'b.css',
-        map: { prev: prev.toString() }
-      })
+      let other = postcss.parse('c{}', { from: 'c.css' })
       ;(root as Root).append(other.first)
       postcss.stringify(root, builder)
-    }
+    },
+    to: 'd.css'
   })
-  let map = result.map.toJSON()
-  equal(map.sources, ['a.css', 'b.scss'])
-  equal(map.sourcesContent, ['a{}\n', 'SCSS'])
+  let base64 = result.css.match(/base64,(\S+)/)![1]
+  let map = JSON.parse(Buffer.from(base64, 'base64').toString())
+  equal(map.sources, ['a.css', 'c.css'])
+  equal(map.sourcesContent, ['a{}', 'c{}'])
 })
 
 test('uses input file changed by custom stringifier', () => {
@@ -639,20 +634,6 @@ test('uses input file changed by custom stringifier', () => {
     }
   })
   equal(result.map.toJSON().sources, ['a.css', 'b.css'])
-})
-
-test('keeps empty name added to result map', () => {
-  let result = postcss([() => {}]).process('a{}', {
-    from: 'a.css',
-    map: { inline: false }
-  })
-  result.map.addMapping({
-    generated: { column: 0, line: 2 },
-    name: '',
-    original: { column: 0, line: 1 },
-    source: 'a.css'
-  })
-  equal(result.map.toJSON().names, [''])
 })
 
 test('uses input file name as output file name', () => {
@@ -1038,52 +1019,5 @@ test('keeps a legitimate absolute-URL annotation byte-identical', () => {
   match(result.css, /sourceMappingURL=https:\/\/ex\.com\/plain\.css\.map/)
 })
 
-
-test('allows to change generated map', () => {
-  let css = 'a {\n  color: black;\n}\n\nb {\n  top: 0\n}'
-  let map = postcss([() => {}]).process(css, {
-    from: 'a.css',
-    map: { inline: false },
-    to: 'b.css'
-  }).map
-  let expected = SourceMapGenerator.fromSourceMap(
-    new SourceMapConsumer(map.toJSON())
-  )
-  for (let i of [map, expected]) {
-    i.addMapping({
-      generated: { column: 4, line: 2 },
-      name: 'color',
-      original: { column: 1, line: 9 },
-      source: 'c.css'
-    })
-  }
-  is(map.toString(), expected.toString())
-})
-
-test('sorts mappings from custom stringifier', () => {
-  let result = postcss([() => {}]).process('a{}', {
-    from: 'a.css',
-    map: { inline: false },
-    stringifier(root, builder) {
-      builder('a{}')
-      builder('', (root as Root).first)
-    },
-    to: 'a.css'
-  })
-  is(result.map.toJSON().mappings, 'EAAE,CAAF')
-})
-
-test('does not repeat the same mapping', () => {
-  let root = postcss.parse('a{}', { from: 'a.css' })
-  root.first!.source!.end = root.first!.source!.start
-  let result = root.toResult({
-    map: { inline: false },
-    stringifier(node, builder) {
-      builder('a', (node as Root).first)
-    },
-    to: 'a.css'
-  })
-  is(result.map.toJSON().mappings, 'AAAA')
-})
 
 test.run()

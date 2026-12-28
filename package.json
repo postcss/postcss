@@ -36,7 +36,6 @@
   ],
   "main": "./lib/postcss.js",
   "browser": {
-    "./lib/ordered-map": false,
     "./lib/terminal-highlight": false,
     "source-map-js": false,
     "path": false,
