@@ -753,6 +753,15 @@ test('removeAll() removes all children', () => {
   is(rule.toString(), 'a { }')
 })
 
+test('removeAll() detaches the previous list even when it was empty', () => {
+  let rule = parse('a{}').first as Rule
+  let before = rule.nodes
+  rule.removeAll().append({ prop: 'color', value: 'red' })
+
+  is(before.length, 0)
+  is(rule.nodes.length, 1)
+})
+
 test('replaceValues() replaces strings', () => {
   let css = parse('a{one:1}b{two:1 2}')
   let result = css.replaceValues('1', 'A')

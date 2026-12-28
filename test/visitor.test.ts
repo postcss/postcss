@@ -1787,6 +1787,41 @@ test('replaceValues() re-visits a rule changed before its children', () => {
   equal(values, ['1rem', '16px'])
 })
 
+test('replaceValues() preserves visits when called on the raw root', () => {
+  let visits: string[] = []
+  let plugin: Plugin = {
+    Declaration(decl) {
+      visits.push(decl.value)
+    },
+    postcssPlugin: 'rem-to-px',
+    RootExit(root, { result }) {
+      visits.push('root')
+      if (visits.length > 3) throw new Error('Unexpected re-visit')
+      result.root.replaceValues('1rem', '16px')
+    }
+  }
+  let result = postcss(plugin).process('a{margin:1rem}', { from: undefined })
+  is(result.css, 'a{margin:16px}')
+  equal(visits, ['1rem', 'root', 'root'])
+})
+
+test('replaceValues() skips re-visits when a callback returns the match', () => {
+  let calls = 0
+  let plugin: Plugin = {
+    postcssPlugin: 'identity',
+    RuleExit(rule) {
+      rule.replaceValues(/red/g, { props: ['color'] }, match => {
+        calls += 1
+        if (calls > 1) throw new Error('Unexpected replacement')
+        return match
+      })
+    }
+  }
+  let css = 'a{color:red;background:red}'
+  is(postcss(plugin).process(css, { from: undefined }).css, css)
+  is(calls, 1)
+})
+
 test('removeAll() stops re-visiting an empty rule', () => {
   let visits = 0
   let plugin: Plugin = {
