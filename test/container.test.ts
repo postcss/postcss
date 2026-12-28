@@ -945,4 +945,121 @@ test('walk() descends into replacement node after replaceWith()', () => {
   is(root.toString(), 'a { color: red; } b { color: green; }')
 })
 
+test('walk() does not mistake a prepend and remove for a replacement', () => {
+  let root = parse('a { x: 1 } b { y: 2 } c { z: 3 }')
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'b') {
+      root.prepend({ text: 'new comment' })
+      node.remove()
+    } else if (node.type === 'decl') {
+      node.value += '!'
+    }
+  })
+  equal(
+    root.nodes
+      .filter(node => node.type === 'rule')
+      .map(node => (node.first as Declaration).value),
+    ['1!', '3!']
+  )
+})
+
+test('walk() visits every replacement in a parsed CSS string', () => {
+  let root = parse('a { x: 0 } b { z: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      node.replaceWith('x { x: 1 } y { y: 2 }')
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['x', 'y', 'z'])
+})
+
+test('walk() visits every replacement in a Root node', () => {
+  let root = parse('a { x: 0 } b { z: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      node.replaceWith(parse('x { x: 1 } y { y: 2 }'))
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['x', 'y', 'z'])
+})
+
+test('replaceWith() works through a two-argument insertBefore override', () => {
+  class ForwardingRoot extends Root {
+    insertBefore(
+      exist: Parameters<Root['insertBefore']>[0],
+      add: Parameters<Root['insertBefore']>[1]
+    ): this {
+      is(arguments.length, 2)
+      return super.insertBefore(exist, add)
+    }
+  }
+  let root = new ForwardingRoot()
+  root.append('a { x: 0 } b { z: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      node.replaceWith('x { x: 1 } y { y: 2 }')
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['x', 'y', 'z'])
+})
+
+test('walk() does not double-visit a replacement moved after the cursor', () => {
+  let root = parse('a { x: 0 } b { z: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      let replacement = new Rule({ selector: 'x' }).append({
+        prop: 'x',
+        value: '1'
+      })
+      node.replaceWith(replacement)
+      root.append(replacement)
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['z', 'x'])
+})
+
+test('walk() follows a replacement of a replacement within one callback', () => {
+  let root = parse('a { x: 0 } b { z: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      let replacement = new Rule({ selector: 'temporary' })
+      node.replaceWith(replacement)
+      replacement.replaceWith('x { x: 1 } y { y: 2 }')
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['x', 'y', 'z'])
+})
+
+test('replaceWith() uses two arguments even outside walk()', () => {
+  class StrictRoot extends Root {
+    insertBefore(
+      exist: Parameters<Root['insertBefore']>[0],
+      add: Parameters<Root['insertBefore']>[1]
+    ): this {
+      is(arguments.length, 2)
+      return super.insertBefore(exist, add)
+    }
+  }
+  let root = new StrictRoot()
+  root.append('a { x: 0 }')
+  let old = root.first!
+  is(old.replaceWith('x { x: 1 }'), old)
+  is((root.first as Rule).selector, 'x')
+})
+
 test.run()

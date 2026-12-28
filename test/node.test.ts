@@ -1027,4 +1027,21 @@ for (let [name, eol] of [
   })
 }
 
+test('clone() preserves custom metadata with internal property names', () => {
+  let rule = parse('a { color: red }').first as Rule
+  let decl = rule.first as Declaration
+  let metadata = {
+    indexes: { token: 7 },
+    lastEach: 'literal',
+    proxyCache: { value: 'plugin-owned' },
+    nested: { indexes: 'raw-indexes', lastEach: 'raw-lastEach' }
+  }
+  Object.assign(decl.raws, metadata)
+
+  let clone = decl.clone()
+  equal(clone.raws, decl.raws)
+  is(clone.raws.indexes === decl.raws.indexes, false)
+  is(clone.raws.proxyCache === decl.raws.proxyCache, false)
+})
+
 test.run()
