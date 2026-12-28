@@ -996,5 +996,44 @@ test('keeps a legitimate absolute-URL annotation byte-identical', () => {
   match(result.css, /sourceMappingURL=https:\/\/ex\.com\/plain\.css\.map/)
 })
 
+function original(map: SourceMap, line: number, column: number): any {
+  let position = new SourceMapConsumer(map.toJSON())
+    .originalPositionFor({ column, line })
+  return [position.source, position.line, position.column]
+}
+
+function eachColumn(css: string, file: string, source: string): string {
+  let map = new SourceMapGenerator({ file })
+  for (let column = 0; column < css.length; column++) {
+    map.addMapping({
+      generated: { column, line: 1 },
+      original: { column: 0, line: column + 1 },
+      source
+    })
+  }
+  return map.toString()
+}
+
+test('uses previous source map for CSS with BOM', () => {
+  let css = '\uFEFFa{b:c}d{}'
+  let result = postcss([() => {}]).process(css, {
+    from: 'a.css',
+    map: { inline: false, prev: eachColumn(css, 'a.css', 'a.scss') },
+    to: 'b.css'
+  })
+  is(result.css[0], '\uFEFF')
+  // Browsers do not count BOM
+  equal(original(result.map, 1, 0), ['a.scss', 2, 0])
+  equal(original(result.map, 1, 6), ['a.scss', 8, 0])
+})
+
+test('shows original position in errors for CSS with BOM', () => {
+  let css = '\uFEFFa{b:c}'
+  let root = postcss.parse(css, {
+    from: 'a.css',
+    map: { prev: eachColumn(css, 'a.css', 'a.scss') }
+  })
+  is((root.first as Rule).first!.error('test').line, 4)
+})
 
 test.run()
