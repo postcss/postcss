@@ -1052,4 +1052,62 @@ test('uses previous source map from PostCSS for CSS with BOM', () => {
   is((root.last as Rule).error('test').column, 4)
 })
 
+test('keeps source content with map.from', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { from: 'src/a.css', inline: false },
+    to: 'b.css'
+  })
+  equal(result.map.toJSON().sources, ['src/a.css'])
+  equal(result.map.toJSON().sourcesContent, ['a{}'])
+})
+
+test('resolves sources from previous map', () => {
+  let check = (sourceRoot: string, source: string, expected: string): void => {
+    let prev = {
+      mappings: 'AAAA',
+      names: [],
+      sourceRoot,
+      sources: [source],
+      version: 3
+    }
+    let result = postcss([() => {}]).process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev },
+      to: 'dist/a.css'
+    })
+    equal(result.map.toJSON().sources, [expected])
+  }
+  check('', 'a.scss', '../src/a.scss')
+  check('', '../a.scss', '../a.scss')
+  check('', '/a.scss', '/a.scss')
+  check('', 'webpack://app/a.scss', 'webpack://app/a.scss')
+  check('', '//example.com/a.scss', '//example.com/a.scss')
+  check('scss', 'a.scss', '../src/scss/a.scss')
+  check('https://example.com', 'a.scss', 'https://example.com/a.scss')
+})
+
+test('keeps previous map options for nodes without positions', () => {
+  let prev = { mappings: 'AAAA', names: [], sources: ['a.scss'], version: 3 }
+  let result = postcss([
+    (root: Root) => {
+      root.walk(node => {
+        delete node.source!.start
+        delete node.source!.end
+      })
+    }
+  ]).process('a{}', { from: 'a.css', map: { prev }, to: 'b.css' })
+  equal(result.map.toJSON().sources, ['<no source>'])
+})
+
+test('uses file URLs of previous sources with map.from', () => {
+  let prev = { mappings: 'AAAA', names: [], sources: ['a.scss'], version: 3 }
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { absolute: true, from: 'c.css', inline: false, prev },
+    to: 'b.css'
+  })
+  equal(result.map.toJSON().sources, [pathToFileURL(resolve('a.scss')).href])
+})
+
 test.run()
