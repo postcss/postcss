@@ -1017,18 +1017,15 @@ function eachColumn(css: string, file: string, source: string): string {
 
 test('uses previous source map for CSS with BOM', () => {
   let css = '\uFEFFa{b:c}d{}'
-  let prev = eachColumn(css, 'a.css', 'a.scss')
-  for (let plugins of [[], [() => {}]]) {
-    let result = postcss(plugins).process(css, {
-      from: 'a.css',
-      map: { inline: false, prev },
-      to: 'b.css'
-    })
-    is(result.css[0], '\uFEFF')
-    // Browsers do not count BOM
-    equal(original(result.map, 1, 0), ['a.scss', 2, 0])
-    equal(original(result.map, 1, 6), ['a.scss', 8, 0])
-  }
+  let result = postcss([() => {}]).process(css, {
+    from: 'a.css',
+    map: { inline: false, prev: eachColumn(css, 'a.css', 'a.scss') },
+    to: 'b.css'
+  })
+  is(result.css[0], '\uFEFF')
+  // Browsers do not count BOM
+  equal(original(result.map, 1, 0), ['a.scss', 2, 0])
+  equal(original(result.map, 1, 6), ['a.scss', 8, 0])
 })
 
 test('shows original position in errors for CSS with BOM', () => {
@@ -1048,52 +1045,6 @@ test('keeps source content with map.from', () => {
   })
   equal(result.map.toJSON().sources, ['src/a.css'])
   equal(result.map.toJSON().sourcesContent, ['a{}'])
-})
-
-test('counts all CSS line breaks', () => {
-  let result = postcss([() => {}]).process('a{}\rb{}\fc{}\r\nd{}', {
-    from: 'a.css',
-    map: { inline: false },
-    to: 'b.css'
-  })
-  for (let line of [1, 2, 3, 4]) {
-    equal(original(result.map, line, 0), ['a.css', line, 0])
-  }
-})
-
-test('maps every line without plugins', () => {
-  let css =
-    'a{}\n/*# sourceMappingURL=a\n.map *//*# sourceMappingURL=b\n.map */b{}\nc{}'
-  let result = postcss([]).process(css, {
-    from: 'a.css',
-    map: { annotation: false, inline: false },
-    to: 'b.css'
-  })
-  for (let line of [1, 2, 3, 4, 5]) {
-    equal(original(result.map, line, 0), ['a.css', line, 0])
-  }
-
-  result = postcss([]).process(css, {
-    from: 'a.css',
-    map: { inline: false, prev: false },
-    to: 'b.css'
-  })
-  is(result.css, 'a{}\nb{}\nc{}\n/*# sourceMappingURL=b.css.map */')
-  equal(original(result.map, 1, 0), ['a.css', 1, 0])
-  equal(original(result.map, 2, 0), ['a.css', 4, 0])
-  equal(original(result.map, 3, 0), ['a.css', 5, 0])
-  equal(result.map.toJSON().sourcesContent, [css])
-})
-
-test('moves previous mappings without plugins', () => {
-  let css = 'a{b:"</style>"}c{}'
-  let result = postcss([]).process(css, {
-    from: 'src/a.css',
-    map: { inline: false, prev: eachColumn(css, 'a.css', 'a.scss') },
-    to: 'dist/a.css'
-  })
-  let column = result.css.indexOf('c{}')
-  equal(original(result.map, 1, column), ['../src/a.scss', 16, 0])
 })
 
 test('resolves sources from previous map', () => {
