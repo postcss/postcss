@@ -997,4 +997,128 @@ test('keeps a legitimate absolute-URL annotation byte-identical', () => {
 })
 
 
+function original(map: SourceMap, line: number, column: number): any {
+  let position = new SourceMapConsumer(map.toJSON())
+    .originalPositionFor({ column, line })
+  return [position.source, position.line, position.column]
+}
+
+function eachColumn(css: string, file: string, source: string): string {
+  let map = new SourceMapGenerator({ file })
+  for (let column = 0; column < css.length; column++) {
+    map.addMapping({
+      generated: { column, line: 1 },
+      original: { column: 0, line: column + 1 },
+      source
+    })
+  }
+  return map.toString()
+}
+
+test('uses previous source map for CSS with BOM', () => {
+  let css = '\uFEFFa{b:c}d{}'
+  let prev = eachColumn(css, 'a.css', 'a.scss')
+  for (let plugins of [[], [() => {}]]) {
+    let result = postcss(plugins).process(css, {
+      from: 'a.css',
+      map: { inline: false, prev },
+      to: 'b.css'
+    })
+    is(result.css[0], '\uFEFF')
+    // Browsers do not count BOM
+    equal(original(result.map, 1, 0), ['a.scss', 2, 0])
+    equal(original(result.map, 1, 6), ['a.scss', 8, 0])
+  }
+})
+
+test('shows original position in errors for CSS with BOM', () => {
+  let css = '\uFEFFa{b:c}'
+  let root = postcss.parse(css, {
+    from: 'a.css',
+    map: { prev: eachColumn(css, 'a.css', 'a.scss') }
+  })
+  is((root.first as Rule).first!.error('test').line, 4)
+})
+
+test('keeps source content with map.from', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { from: 'src/a.css', inline: false },
+    to: 'b.css'
+  })
+  equal(result.map.toJSON().sources, ['src/a.css'])
+  equal(result.map.toJSON().sourcesContent, ['a{}'])
+})
+
+test('counts all CSS line breaks', () => {
+  let result = postcss([() => {}]).process('a{}\rb{}\fc{}\r\nd{}', {
+    from: 'a.css',
+    map: { inline: false },
+    to: 'b.css'
+  })
+  for (let line of [1, 2, 3, 4]) {
+    equal(original(result.map, line, 0), ['a.css', line, 0])
+  }
+})
+
+test('maps every line without plugins', () => {
+  let css =
+    'a{}\n/*# sourceMappingURL=a\n.map *//*# sourceMappingURL=b\n.map */b{}\nc{}'
+  let result = postcss([]).process(css, {
+    from: 'a.css',
+    map: { annotation: false, inline: false },
+    to: 'b.css'
+  })
+  for (let line of [1, 2, 3, 4, 5]) {
+    equal(original(result.map, line, 0), ['a.css', line, 0])
+  }
+
+  result = postcss([]).process(css, {
+    from: 'a.css',
+    map: { inline: false, prev: false },
+    to: 'b.css'
+  })
+  is(result.css, 'a{}\nb{}\nc{}\n/*# sourceMappingURL=b.css.map */')
+  equal(original(result.map, 1, 0), ['a.css', 1, 0])
+  equal(original(result.map, 2, 0), ['a.css', 4, 0])
+  equal(original(result.map, 3, 0), ['a.css', 5, 0])
+  equal(result.map.toJSON().sourcesContent, [css])
+})
+
+test('moves previous mappings without plugins', () => {
+  let css = 'a{b:"</style>"}c{}'
+  let result = postcss([]).process(css, {
+    from: 'src/a.css',
+    map: { inline: false, prev: eachColumn(css, 'a.css', 'a.scss') },
+    to: 'dist/a.css'
+  })
+  let column = result.css.indexOf('c{}')
+  equal(original(result.map, 1, column), ['../src/a.scss', 16, 0])
+})
+
+test('resolves sources from previous map', () => {
+  let check = (sourceRoot: string, source: string, expected: string): void => {
+    let prev = {
+      mappings: 'AAAA',
+      names: [],
+      sourceRoot,
+      sources: [source],
+      version: 3
+    }
+    let result = postcss([() => {}]).process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev },
+      to: 'dist/a.css'
+    })
+    equal(result.map.toJSON().sources, [expected])
+  }
+  check('', 'a.scss', '../src/a.scss')
+  check('', '../a.scss', '../a.scss')
+  check('', '/a.scss', '/a.scss')
+  check('', 'webpack://app/a.scss', 'webpack://app/a.scss')
+  check('', '//example.com/a.scss', '//example.com/a.scss')
+  check('scss', 'a.scss', '../src/scss/a.scss')
+  check('https://example.com', 'a.scss', 'https://example.com/a.scss')
+})
+
 test.run()
