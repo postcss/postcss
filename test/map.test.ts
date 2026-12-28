@@ -601,6 +601,60 @@ test('generates map for node created manually', () => {
   })
 })
 
+test('uses nodes changed by custom stringifier', () => {
+  let prev = new SourceMapGenerator({ file: 'b.css' })
+  prev.addMapping({
+    generated: { column: 0, line: 1 },
+    original: { column: 0, line: 7 },
+    source: 'b.scss'
+  })
+  prev.setSourceContent('b.scss', 'SCSS')
+
+  let result = postcss([() => {}]).process('a{}\n', {
+    from: 'a.css',
+    map: { inline: false },
+    stringifier(root, builder) {
+      let other = postcss.parse('b{}', {
+        from: 'b.css',
+        map: { prev: prev.toString() }
+      })
+      ;(root as Root).append(other.first)
+      postcss.stringify(root, builder)
+    }
+  })
+  let map = result.map.toJSON()
+  equal(map.sources, ['a.css', 'b.scss'])
+  equal(map.sourcesContent, ['a{}\n', 'SCSS'])
+})
+
+test('uses input file changed by custom stringifier', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { inline: false },
+    stringifier(root, builder) {
+      let rule = (root as Root).first as Rule
+      builder('a{', rule, 'start')
+      rule.source!.input.file = resolve('b.css')
+      builder('}', rule, 'end')
+    }
+  })
+  equal(result.map.toJSON().sources, ['a.css', 'b.css'])
+})
+
+test('keeps empty name added to result map', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { inline: false }
+  })
+  result.map.addMapping({
+    generated: { column: 0, line: 2 },
+    name: '',
+    original: { column: 0, line: 1 },
+    source: 'a.css'
+  })
+  equal(result.map.toJSON().names, [''])
+})
+
 test('uses input file name as output file name', () => {
   let result = doubler.process('a{}', {
     from: 'a.css',
