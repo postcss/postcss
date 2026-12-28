@@ -358,4 +358,43 @@ test('comment', () => {
   })
 })
 
+for (let [name, eol] of [
+  ['LF', '\n'],
+  ['CRLF', '\r\n'],
+  ['CR', '\r'],
+  ['FF', '\f']
+]) {
+  test(`counts ${name} as a line break in source positions`, () => {
+    let source = `a{b:c}${eol}d{e:f}${eol}g{h:i}`
+    let root = parse(source)
+    let last = root.last as Rule
+    let decl = last.first as Declaration
+
+    equal(last.source!.start, { column: 1, line: 3, offset: 6 + eol.length * 2 + 6 })
+    equal(last.source!.end, { column: 6, line: 3, offset: source.length })
+    equal(decl.source!.start, { column: 3, line: 3, offset: last.source!.start!.offset + 2 })
+    equal(root.source!.end!.line, 3)
+  })
+
+  test(`counts ${name} as a line break after a comment`, () => {
+    let root = parse(`/* a${eol}b */${eol}a{}`)
+
+    equal((root.last as Rule).source!.start!.line, 3)
+    equal((root.last as Rule).source!.start!.column, 1)
+  })
+}
+
+test('counts mixed line breaks in source positions', () => {
+  let source = 'a{}\nb{}\r\nc{}\rd{}\fe{}\r\r\ff{}\n\rg{}'
+  let lines = parse(source).nodes.map(i => i.source!.start!.line)
+
+  equal(lines, [1, 2, 3, 4, 5, 8, 10])
+})
+
+test('does not count CRLF as two line breaks', () => {
+  let root = parse('a{}\r\n\r\nb{}')
+
+  equal(root.last!.source!.start, { column: 1, line: 3, offset: 7 })
+})
+
 test.run()

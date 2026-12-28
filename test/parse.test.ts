@@ -44,7 +44,7 @@ test('should has false at hasBOM property', () => {
 test('parses carrier return', () => {
   throws(() => {
     parse('@font-face{ font:(\r/*);} body { a: "a*/)} a{}"}')
-  }, /:1:46: Unclosed string/)
+  }, /:2:27: Unclosed string/)
 })
 
 test('saves source file', () => {
@@ -361,6 +361,15 @@ test('does not treat ! followed by other tokens before important as !important',
 
   is(b.important, undefined)
   is(b.value, 'red !foo important')
+})
+
+test('parses leading at-rule comments in linear time', () => {
+  let params = '/**/ '.repeat(128000) + 'xy'
+  let start = Date.now()
+  let root = parse(`@a ${params};`)
+  let atRule = root.first as AtRule
+  is(atRule.params, 'xy')
+  ok(Date.now() - start < 2000)
 })
 
 test.run()

@@ -147,6 +147,20 @@ test('inlines maps from previous result', () => {
   type(two.map, 'undefined')
 })
 
+test('supports boolean map option with previous result', () => {
+  let one = new Processor([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { inline: false },
+    to: 'b.css'
+  })
+  let two = new Processor([() => {}]).process(one, { map: true, to: 'c.css' })
+  equal(two.map.toJSON().sources, ['a.css'])
+
+  let three = new Processor([() => {}]).process(one, { map: false, to: 'c.css' })
+  type(three.map, 'undefined')
+  is(three.css, 'a{}')
+})
+
 test('throws with file name', () => {
   let error: CssSyntaxError | undefined
   try {

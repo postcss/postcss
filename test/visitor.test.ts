@@ -1669,4 +1669,80 @@ test('does not overflow the stack on deeply nested nodes', () => {
   is(result, 'a{'.repeat(depth) + 'color:red' + '}'.repeat(depth))
 })
 
+test('re-visits nodes changed through prev() and next()', async () => {
+  let visits: string[] = []
+  let changer: Plugin = {
+    Declaration: {
+      b(decl) {
+        let prev = decl.prev() as Declaration
+        let next = decl.next() as Declaration
+        prev.value = '10'
+        next.value = '30'
+      }
+    },
+    postcssPlugin: 'changer',
+    Rule(rule) {
+      if (rule.selector === '.b') {
+        let prev = rule.prev() as Rule
+        let next = rule.next() as AtRule
+        prev.selector = '.a-changed'
+        next.params = 'print'
+      }
+    }
+  }
+  let logger: Plugin = {
+    AtRule(atrule) {
+      visits.push(atrule.params)
+    },
+    Declaration(decl) {
+      visits.push(`${decl.prop}: ${decl.value}`)
+    },
+    postcssPlugin: 'logger',
+    Rule(rule) {
+      visits.push(rule.selector)
+    }
+  }
+
+  let css = '.a{}.b{a:1;b:2;c:3}@media all{}'
+  let expected = '.a-changed{}.b{a:10;b:2;c:30}@media print{}'
+  let expectedVisits = [
+    '.a',
+    '.b',
+    'a: 1',
+    'b: 2',
+    'c: 30',
+    'print',
+    '.a-changed',
+    '.b',
+    'a: 10'
+  ]
+  let processor = postcss([changer, logger])
+
+  is(processor.process(css, { from: undefined }).css, expected)
+  equal(visits, expectedVisits)
+
+  visits = []
+  is((await processor.process(css, { from: undefined })).css, expected)
+  equal(visits, expectedVisits)
+})
+
+test('returns undefined from prev() and next() without siblings', () => {
+  let called = 0
+  let plugin: Plugin = {
+    Declaration(decl) {
+      called += 1
+      is(decl.prev(), undefined)
+      is(decl.next(), undefined)
+    },
+    postcssPlugin: 'test',
+    Rule(rule) {
+      called += 1
+      is(rule.prev(), undefined)
+      is(rule.next(), undefined)
+    }
+  }
+  is(postcss([plugin]).process('a{b:c}', { from: undefined }).css, 'a{b:c}')
+  is(called, 2)
+})
+
 test.run()

@@ -224,6 +224,16 @@ test('adds source map annotation', () => {
   is(result.css, 'a { }\n/*# sourceMappingURL=b.css.map */')
 })
 
+test('encodes default source map annotation as URL', () => {
+  let result = postcss([() => {}]).process('a { }', {
+    from: 'a.css',
+    map: { inline: false },
+    to: 'b c#1.css'
+  })
+
+  is(result.css, 'a { }\n/*# sourceMappingURL=b%20c%231.css.map */')
+})
+
 test('misses source map annotation, if user ask', () => {
   let css = 'a { }'
   let result = postcss([() => {}]).process(css, {
@@ -895,5 +905,84 @@ test('absolute sourcemaps have source contents', () => {
   ])
   equal(result.map.toJSON().sourcesContent, ['a{}'])
 })
+
+test('applies previous map with absolute paths', () => {
+  let result1 = postcss([() => {}]).process('a{}', {
+    from: '/dir/src/a.css',
+    map: { inline: false },
+    to: '/dir/build/b.css'
+  })
+  let result2 = postcss([() => {}]).process(result1.css, {
+    from: '/dir/build/b.css',
+    map: { absolute: true, inline: false, prev: result1.map },
+    to: '/dir/dist/c.css'
+  })
+  equal(result2.map.toJSON().sources, [
+    pathToFileURL('/dir/src/a.css').toString()
+  ])
+  equal(result2.map.toJSON().sourcesContent, ['a{}'])
+})
+
+test('loads a map with spaces and a hash in its filename', () => {
+  mkdirSync(dir, { recursive: true })
+  let file = join(dir, 'b c#1.css.map')
+  writeFileSync(file, '{"version":3,"sources":[],"names":[],"mappings":""}')
+  try {
+    let prev = new PreviousMap('/*# sourceMappingURL=b%20c%231.css.map */', {
+      from: join(dir, 'b c#1.css')
+    })
+    is(prev.mapFile, file)
+  } finally {
+    unlinkSync(file)
+  }
+})
+
+test('loads a map with a literal percent sign in its filename', () => {
+  mkdirSync(dir, { recursive: true })
+  let file = join(dir, '100%.css.map')
+  writeFileSync(file, '{"version":3,"sources":[],"names":[],"mappings":""}')
+  try {
+    let prev = new PreviousMap('/*# sourceMappingURL=100%.css.map */', {
+      from: join(dir, '100%.css')
+    })
+    is(prev.mapFile, file)
+  } finally {
+    unlinkSync(file)
+  }
+})
+
+
+test('escapes style breakout in annotation from `from` URL', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'https://ex.com/</style><script>alert(1)</script>.css',
+    map: { inline: false }
+  })
+  is(result.css.includes('</style'), false)
+  is(result.css.includes('<!--'), false)
+  match(result.css, /sourceMappingURL=https:\/\/ex\.com\/%3C\/style>/)
+})
+
+test('escapes comment end in string and function annotations', () => {
+  let str = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { annotation: 'x*/</style>y', inline: false }
+  })
+  is(str.css.includes('</style'), false)
+  is(str.css, 'a{}\n/*# sourceMappingURL=x%2A/%3C/style>y */')
+  let fn = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { annotation: () => 'f*/<!--z', inline: false }
+  })
+  is(fn.css.includes('<!--'), false)
+})
+
+test('keeps a legitimate absolute-URL annotation byte-identical', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'https://ex.com/plain.css',
+    map: { inline: false }
+  })
+  match(result.css, /sourceMappingURL=https:\/\/ex\.com\/plain\.css\.map/)
+})
+
 
 test.run()

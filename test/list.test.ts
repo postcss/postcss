@@ -113,6 +113,15 @@ test('comma() keeps a comment-only value', () => {
   equal(list.comma('/* , */'), ['/* , */'])
 })
 
+test('comma() preserves adjacent comments, escapes and nested values', () => {
+  equal(list.comma('a/**//* , */b, f("x,y", g(1,2)), c\\,d,'), [
+    'a/**//* , */b',
+    'f("x,y", g(1,2))',
+    'c\\,d',
+    ''
+  ])
+})
+
 test('comma() does not treat an unclosed comment as a separator source', () => {
   equal(list.comma('a, /* , b'), ['a', '/* , b'])
 })

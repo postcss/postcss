@@ -239,6 +239,20 @@ result.messages.push({
 })
 ```
 
+If creating a file would change the output, report its path in a
+`missing-dependency` message. For example, a plugin might look for
+`vars.css` in `/inc1` before `/inc2`. If only `/inc2/vars.css` exists,
+report it as a `dependency` and the missing file as follows:
+
+```js
+result.messages.push({
+  type: 'missing-dependency',
+  plugin: 'postcss-import',
+  file: '/inc1/vars.css',
+  parent: result.opts.from
+})
+```
+
 Directory dependencies should be specified using the `dir-dependency` message
 type. By default all files within the directory (recursively) are considered
 dependencies. An optional `glob` property can be used to indicate that only
