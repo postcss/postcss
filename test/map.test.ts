@@ -985,4 +985,51 @@ test('keeps a legitimate absolute-URL annotation byte-identical', () => {
 })
 
 
+test('allows to change generated map', () => {
+  let css = 'a {\n  color: black;\n}\n\nb {\n  top: 0\n}'
+  let map = postcss([() => {}]).process(css, {
+    from: 'a.css',
+    map: { inline: false },
+    to: 'b.css'
+  }).map
+  let expected = SourceMapGenerator.fromSourceMap(
+    new SourceMapConsumer(map.toJSON())
+  )
+  for (let i of [map, expected]) {
+    i.addMapping({
+      generated: { column: 4, line: 2 },
+      name: 'color',
+      original: { column: 1, line: 9 },
+      source: 'c.css'
+    })
+  }
+  is(map.toString(), expected.toString())
+})
+
+test('sorts mappings from custom stringifier', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { inline: false },
+    stringifier(root, builder) {
+      builder('a{}')
+      builder('', (root as Root).first)
+    },
+    to: 'a.css'
+  })
+  is(result.map.toJSON().mappings, 'EAAE,CAAF')
+})
+
+test('does not repeat the same mapping', () => {
+  let root = postcss.parse('a{}', { from: 'a.css' })
+  root.first!.source!.end = root.first!.source!.start
+  let result = root.toResult({
+    map: { inline: false },
+    stringifier(node, builder) {
+      builder('a', (node as Root).first)
+    },
+    to: 'a.css'
+  })
+  is(result.map.toJSON().mappings, 'AAAA')
+})
+
 test.run()
