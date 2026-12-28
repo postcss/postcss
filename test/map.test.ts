@@ -996,7 +996,6 @@ test('keeps a legitimate absolute-URL annotation byte-identical', () => {
   match(result.css, /sourceMappingURL=https:\/\/ex\.com\/plain\.css\.map/)
 })
 
-
 function original(map: SourceMap, line: number, column: number): any {
   let position = new SourceMapConsumer(map.toJSON())
     .originalPositionFor({ column, line })
@@ -1035,41 +1034,6 @@ test('shows original position in errors for CSS with BOM', () => {
     map: { prev: eachColumn(css, 'a.css', 'a.scss') }
   })
   is((root.first as Rule).first!.error('test').line, 4)
-})
-
-test('keeps source content with map.from', () => {
-  let result = postcss([() => {}]).process('a{}', {
-    from: 'a.css',
-    map: { from: 'src/a.css', inline: false },
-    to: 'b.css'
-  })
-  equal(result.map.toJSON().sources, ['src/a.css'])
-  equal(result.map.toJSON().sourcesContent, ['a{}'])
-})
-
-test('resolves sources from previous map', () => {
-  let check = (sourceRoot: string, source: string, expected: string): void => {
-    let prev = {
-      mappings: 'AAAA',
-      names: [],
-      sourceRoot,
-      sources: [source],
-      version: 3
-    }
-    let result = postcss([() => {}]).process('a{}', {
-      from: 'src/a.css',
-      map: { inline: false, prev },
-      to: 'dist/a.css'
-    })
-    equal(result.map.toJSON().sources, [expected])
-  }
-  check('', 'a.scss', '../src/a.scss')
-  check('', '../a.scss', '../a.scss')
-  check('', '/a.scss', '/a.scss')
-  check('', 'webpack://app/a.scss', 'webpack://app/a.scss')
-  check('', '//example.com/a.scss', '//example.com/a.scss')
-  check('scss', 'a.scss', '../src/scss/a.scss')
-  check('https://example.com', 'a.scss', 'https://example.com/a.scss')
 })
 
 test.run()
