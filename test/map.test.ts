@@ -601,6 +601,41 @@ test('generates map for node created manually', () => {
   })
 })
 
+test('uses nodes changed by custom stringifier', () => {
+  let css = doubler.process('a{}', {
+    from: 'a.css',
+    map: { inline: true },
+    to: 'b.css'
+  }).css
+  let result = postcss([() => {}]).process(css, {
+    from: 'b.css',
+    stringifier(root, builder) {
+      let other = postcss.parse('c{}', { from: 'c.css' })
+      ;(root as Root).append(other.first)
+      postcss.stringify(root, builder)
+    },
+    to: 'd.css'
+  })
+  let base64 = result.css.match(/base64,(\S+)/)![1]
+  let map = JSON.parse(Buffer.from(base64, 'base64').toString())
+  equal(map.sources, ['a.css', 'c.css'])
+  equal(map.sourcesContent, ['a{}', 'c{}'])
+})
+
+test('uses input file changed by custom stringifier', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { inline: false },
+    stringifier(root, builder) {
+      let rule = (root as Root).first as Rule
+      builder('a{', rule, 'start')
+      rule.source!.input.file = resolve('b.css')
+      builder('}', rule, 'end')
+    }
+  })
+  equal(result.map.toJSON().sources, ['a.css', 'b.css'])
+})
+
 test('uses input file name as output file name', () => {
   let result = doubler.process('a{}', {
     from: 'a.css',
