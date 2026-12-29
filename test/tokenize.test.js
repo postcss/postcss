@@ -1,5 +1,5 @@
 let { test } = require('uvu')
-let { equal, is, throws } = require('uvu/assert')
+let { equal, is, ok, throws } = require('uvu/assert')
 
 let { Input } = require('../lib/postcss')
 let tokenizer = require('../lib/tokenize')
@@ -444,6 +444,51 @@ test('provides correct position', () => {
   is(processor.position(), 12)
   processor.nextToken()
   is(processor.position(), 12)
+})
+
+test('tokenizes repeated unclosed urls in linear time', () => {
+  let css = 'url(\\)'.repeat(16000)
+  let start = Date.now()
+  let tokens = tokenize(css, { ignoreErrors: true })
+  is(tokens.length, 48000)
+  ok(Date.now() - start < 1000)
+
+  let processor = tokenizer(new Input('url(\\)url(\\)'))
+  equal(processor.nextToken({ ignoreUnclosed: true }), ['word', 'url', 0, 2])
+  equal(processor.nextToken({ ignoreUnclosed: true }), ['brackets', '(', 3, 3])
+  equal(processor.nextToken({ ignoreUnclosed: true }), ['word', '\\)', 4, 5])
+  equal(processor.nextToken({ ignoreUnclosed: true }), ['word', 'url', 6, 8])
+  throws(() => {
+    processor.nextToken()
+  }, /Unclosed bracket/)
+})
+
+test('tokenizes repeated unclosed strings in linear time', () => {
+  let single = "'" + "\\'".repeat(16000)
+  let start = Date.now()
+  is(tokenize(single, { ignoreErrors: true }).length, 16001)
+  ok(Date.now() - start < 1000)
+
+  let dbl = '"' + '\\"'.repeat(16000)
+  start = Date.now()
+  is(tokenize(dbl, { ignoreErrors: true }).length, 16001)
+  ok(Date.now() - start < 1000)
+
+  run(
+    "'\\' \"ok\"",
+    [
+      ['string', "'\\", 0, 1],
+      ['string', "' ", 2, 3],
+      ['string', '"ok"', 4, 7]
+    ],
+    { ignoreErrors: true }
+  )
+
+  let processor = tokenizer(new Input("'\\'"))
+  equal(processor.nextToken({ ignoreUnclosed: true }), ['string', "'\\", 0, 1])
+  throws(() => {
+    processor.nextToken()
+  }, /Unclosed string/)
 })
 
 test.run()
