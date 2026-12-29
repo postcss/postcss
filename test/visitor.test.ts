@@ -1452,6 +1452,69 @@ for (let funcType of ['sync', 'async']) {
   })
 }
 
+test('waits for async Once on any root in a document', async () => {
+  let plugin: Plugin = {
+    Once(root) {
+      let rule = root.first as Rule
+      if (rule.selector === 'b') {
+        return delay(1).then(() => {
+          rule.selector = 'c'
+        })
+      }
+    },
+    postcssPlugin: 'test'
+  }
+
+  let document = postcss.document({
+    nodes: [postcss.parse('a{}'), postcss.parse('b{}')]
+  })
+
+  let result = await postcss([plugin]).process(document, { from: 'a.css' })
+
+  is(result.css, 'a{}c{}')
+})
+
+test('throws error from async Once on any root in a document', async () => {
+  let plugin: Plugin = {
+    Once(root) {
+      if ((root.first as Rule).selector === 'b') {
+        return Promise.reject(new Error('test Once error'))
+      }
+    },
+    postcssPlugin: 'test'
+  }
+
+  let document = postcss.document({
+    nodes: [postcss.parse('a{}'), postcss.parse('b{}')]
+  })
+
+  let error: any
+  try {
+    await postcss([plugin]).process(document, { from: 'a.css' })
+  } catch (e) {
+    error = e
+  }
+
+  is(error.message, 'test Once error')
+})
+
+test('throws on async Once on any root in a document in sync mode', () => {
+  let plugin: Plugin = {
+    Once(root) {
+      if ((root.first as Rule).selector === 'b') return delay(1)
+    },
+    postcssPlugin: 'test'
+  }
+
+  let document = postcss.document({
+    nodes: [postcss.parse('a{}'), postcss.parse('b{}')]
+  })
+
+  throws(() => {
+    postcss([plugin]).process(document, { from: 'a.css' }).css
+  }, /work with async plugins/)
+})
+
 test('throws error from async OnceExit', async () => {
   let plugin: Plugin = {
     OnceExit() {
