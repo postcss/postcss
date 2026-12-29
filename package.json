@@ -38,6 +38,7 @@
   "browser": {
     "./lib/terminal-highlight": false,
     "source-map-js": false,
+    "source-map-js/lib/util": false,
     "path": false,
     "url": false,
     "fs": false
