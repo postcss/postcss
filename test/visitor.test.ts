@@ -1515,6 +1515,24 @@ test('throws on async Once on any root in a document in sync mode', () => {
   }, /work with async plugins/)
 })
 
+test('allows null from Once on any root in a document', async () => {
+  let plugin = {
+    Once(root: Root) {
+      return (root.first as Rule).selector === 'b' ? null : undefined
+    },
+    postcssPlugin: 'test'
+  } as unknown as Plugin
+
+  let document = postcss.document({
+    nodes: [postcss.parse('a{}'), postcss.parse('b{}')]
+  })
+
+  is(postcss([plugin]).process(document, { from: 'a.css' }).css, 'a{}b{}')
+
+  let result = await postcss([plugin]).process(document, { from: 'a.css' })
+  is(result.css, 'a{}b{}')
+})
+
 test('throws error from async OnceExit', async () => {
   let plugin: Plugin = {
     OnceExit() {
