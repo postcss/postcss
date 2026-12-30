@@ -773,6 +773,12 @@ test('replaceValues() filters properties', () => {
   is(css.toString(), 'a{one:A}b{two:1 2}')
 })
 
+test('replaceValues() accepts an empty replacement with options', () => {
+  let css = parse('a{margin:0px;padding:0px}')
+  css.replaceValues(/px/g, { props: ['margin'] }, '')
+  is(css.toString(), 'a{margin:0;padding:0px}')
+})
+
 test('replaceValues() uses fast check', () => {
   let css = parse('a{one:1}b{two:1 2}')
   css.replaceValues('1', { fast: '2' }, 'A')
