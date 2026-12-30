@@ -24,7 +24,8 @@ export default [
       ],
       'n/prefer-node-protocol': 'off',
       'new-cap': 'off',
-      'perfectionist/sort-switch-case': 'off'
+      'perfectionist/sort-switch-case': 'off',
+      'preserve-caught-error': 'off'
     }
   },
   {
