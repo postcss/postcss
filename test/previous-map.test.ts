@@ -182,6 +182,39 @@ test('raises on unknown inline encoding', () => {
   }, 'Unsupported source map encoding md5')
 })
 
+test('raises a clear error on malformed inline map JSON', () => {
+  let b64 = Buffer.from('not json').toString('base64')
+  let css =
+    'a { }\n/*# sourceMappingURL=data:application/json;base64,' +
+    b64 +
+    ' */'
+
+  throws(() => {
+    parse(css)
+  }, 'Invalid previous source map: ')
+})
+
+test('raises a clear error on a null inline map', () => {
+  let b64 = Buffer.from('null').toString('base64')
+  let css =
+    'a { }\n/*# sourceMappingURL=data:application/json;base64,' +
+    b64 +
+    ' */'
+
+  throws(() => {
+    parse(css)
+  }, 'Invalid previous source map: ')
+})
+
+test('raises a clear error on malformed inline map URI encoding', () => {
+  let css =
+    'a { }\n/*# sourceMappingURL=data:application/json,%E0%A4%A */'
+
+  throws(() => {
+    parse(css)
+  }, 'Invalid inline source map: malformed URI encoding')
+})
+
 test('raises on unknown map format', () => {
   throws(() => {
     // @ts-expect-error Invalid input
