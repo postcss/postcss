@@ -1004,7 +1004,8 @@ function original(map: SourceMap, line: number, column: number): any {
 
 function eachColumn(css: string, file: string, source: string): string {
   let map = new SourceMapGenerator({ file })
-  for (let column = 0; column < css.length; column++) {
+  let start = css[0] === '\uFEFF' ? 1 : 0
+  for (let column = start; column < css.length; column++) {
     map.addMapping({
       generated: { column, line: 1 },
       original: { column: 0, line: column + 1 },
@@ -1034,6 +1035,79 @@ test('shows original position in errors for CSS with BOM', () => {
     map: { prev: eachColumn(css, 'a.css', 'a.scss') }
   })
   is((root.first as Rule).first!.error('test').line, 4)
+})
+
+test('uses previous source map from PostCSS for CSS with BOM', () => {
+  let opts = { from: 'a.css', to: 'a.css' }
+  let map = { annotation: false, inline: false }
+  let result1 = postcss([() => {}]).process('\uFEFFa{}b{c:d}', { ...opts, map })
+  let prev = result1.map.toString()
+  let result2 = postcss([() => {}]).process(result1.css, {
+    ...opts,
+    map: { ...map, prev }
+  })
+  is(result2.map.toJSON().mappings, result1.map.toJSON().mappings)
+
+  let root = postcss.parse(result1.css, { from: 'a.css', map: { prev } })
+  is((root.last as Rule).error('test').column, 4)
+})
+
+test('keeps source content with map.from', () => {
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { from: 'src/a.css', inline: false },
+    to: 'b.css'
+  })
+  equal(result.map.toJSON().sources, ['src/a.css'])
+  equal(result.map.toJSON().sourcesContent, ['a{}'])
+})
+
+test('resolves sources from previous map', () => {
+  let check = (sourceRoot: string, source: string, expected: string): void => {
+    let prev = {
+      mappings: 'AAAA',
+      names: [],
+      sourceRoot,
+      sources: [source],
+      version: 3
+    }
+    let result = postcss([() => {}]).process('a{}', {
+      from: 'src/a.css',
+      map: { inline: false, prev },
+      to: 'dist/a.css'
+    })
+    equal(result.map.toJSON().sources, [expected])
+  }
+  check('', 'a.scss', '../src/a.scss')
+  check('', '../a.scss', '../a.scss')
+  check('', '/a.scss', '/a.scss')
+  check('', 'webpack://app/a.scss', 'webpack://app/a.scss')
+  check('', '//example.com/a.scss', '//example.com/a.scss')
+  check('scss', 'a.scss', '../src/scss/a.scss')
+  check('https://example.com', 'a.scss', 'https://example.com/a.scss')
+})
+
+test('keeps previous map options for nodes without positions', () => {
+  let prev = { mappings: 'AAAA', names: [], sources: ['a.scss'], version: 3 }
+  let result = postcss([
+    (root: Root) => {
+      root.walk(node => {
+        delete node.source!.start
+        delete node.source!.end
+      })
+    }
+  ]).process('a{}', { from: 'a.css', map: { prev }, to: 'b.css' })
+  equal(result.map.toJSON().sources, ['<no source>'])
+})
+
+test('uses file URLs of previous sources with map.from', () => {
+  let prev = { mappings: 'AAAA', names: [], sources: ['a.scss'], version: 3 }
+  let result = postcss([() => {}]).process('a{}', {
+    from: 'a.css',
+    map: { absolute: true, from: 'c.css', inline: false, prev },
+    to: 'b.css'
+  })
+  equal(result.map.toJSON().sources, [pathToFileURL(resolve('a.scss')).href])
 })
 
 test.run()
