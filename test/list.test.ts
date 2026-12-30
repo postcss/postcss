@@ -27,6 +27,11 @@ test('space() does not split on escaped spaces', () => {
   equal(list.space('a\\ b'), ['a\\ b'])
 })
 
+test('space() keeps escaped spaces at the ends of values', () => {
+  equal(list.space('a\\  b\\ '), ['a\\ ', 'b\\ '])
+  equal(list.space('a\\\\ b '), ['a\\\\', 'b'])
+})
+
 test('space() ignores whitespace it does not split on', () => {
   equal(list.space('\r'), [])
 })

@@ -51,6 +51,13 @@ test('receive array in selectors', () => {
   is(rule.selector, 'em, strong')
 })
 
+test('keeps an escaped space when extending the selector list', () => {
+  let root = parse('#with\\ , .regular {}')
+  let rule = root.first as Rule
+  rule.selectors = [...rule.selectors, '.added']
+  is(root.toString(), '#with\\ , .regular, .added {}')
+})
+
 test('saves separator in selectors', () => {
   let rule = new Rule({ selector: 'i,\nb' })
   rule.selectors = ['em', 'strong']
