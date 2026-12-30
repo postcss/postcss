@@ -406,6 +406,23 @@ test('consumes any whitespace after hexadecimal escape', () => {
   ])
 })
 
+test('limits hexadecimal escape to six hex digits', () => {
+  run('\\000061 b \\000061b c \\0000310 2px', [
+    ['word', '\\000061 ', 0, 7],
+    ['word', 'b', 8, 8],
+    ['space', ' '],
+    ['word', '\\000061', 10, 16],
+    ['word', 'b', 17, 17],
+    ['space', ' '],
+    ['word', 'c', 19, 19],
+    ['space', ' '],
+    ['word', '\\000031', 21, 27],
+    ['word', '0', 28, 28],
+    ['space', ' '],
+    ['word', '2px', 30, 32]
+  ])
+})
+
 test('ignore unclosed per token request', () => {
   function token(css, opts) {
     let processor = tokenizer(new Input(css), opts)
