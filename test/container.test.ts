@@ -521,6 +521,12 @@ test('append() has comment shortcut', () => {
   is(root.first?.toString(), '/* ok */')
 })
 
+test('append() accepts an empty comment', () => {
+  let root = new Root()
+  root.append({ raws: { left: '', right: '' }, text: '' })
+  is(root.toString(), '/**/')
+})
+
 test('append() receives root', () => {
   let css = parse('a {}')
   css.append(parse('b {}'))
