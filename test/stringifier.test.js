@@ -111,6 +111,27 @@ test('clones style', () => {
   is(spaces.toString(), '@page {\n  a {\n    color: black\n  }\n}')
 })
 
+test('ignores comments when copying declaration colon spacing', () => {
+  let css = parse('a { color/* note: red */: /* theme:\nlight */red }')
+  css.first.append({ prop: 'display', value: 'block' })
+
+  is(
+    css.toString(),
+    'a { color/* note: red */: /* theme:\nlight */red; display: block }'
+  )
+  is(parse(css.toString()).first.last.value, 'block')
+})
+
+test('keeps the declaration separator after quoted comment markers', () => {
+  for (let token of ['"/*"', "'/*'", '"a:b"', '"a\\"/*"']) {
+    let css = parse(`a{x ${token}:/**/red}`)
+    css.first.append({ prop: 'display', value: 'block' })
+
+    is(css.toString(), `a{x ${token}:/**/red;display :block}`)
+    is(parse(css.toString()).first.last.value, 'block')
+  }
+})
+
 test('clones indent', () => {
   let root = parse('a{\n}')
   root.first.append({ text: 'a' })
