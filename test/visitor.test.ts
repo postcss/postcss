@@ -368,6 +368,35 @@ test('visits inserted siblings equally in sync and async walks', async () => {
   equal(asyncOrder, syncOrder)
 })
 
+function renameAndFill(): Plugin[] {
+  return [
+    {
+      postcssPlugin: 'fill-b',
+      Rule(rule) {
+        if (rule.selector === 'b' && !rule.some(i => i.type === 'decl')) {
+          rule.append({ prop: 'color', value: 'red' })
+        }
+      }
+    },
+    {
+      postcssPlugin: 'rename-a',
+      Rule(rule) {
+        if (rule.selector === 'a') rule.selector = 'b'
+      }
+    }
+  ]
+}
+
+test('revisits a changed rule with children in async walk', async () => {
+  let css = 'a{/* c */}'
+  let expected = 'b{/* c */color: red}'
+
+  is(postcss(renameAndFill()).process(css, { from: undefined }).css, expected)
+
+  let result = await postcss(renameAndFill()).process(css, { from: undefined })
+  is(result.css, expected)
+})
+
 test('wraps node to proxies', () => {
   let proxy: any
   let root: Root | undefined
