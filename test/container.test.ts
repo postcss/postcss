@@ -1062,4 +1062,82 @@ test('replaceWith() uses two arguments even outside walk()', () => {
   is((root.first as Rule).selector, 'x')
 })
 
+test('walk() visits a replacement of a pending replacement', () => {
+  let root = parse('a { a: 0 } b { b: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      node.replaceWith('x { x: 1 } y { y: 2 }')
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+      if (node.prop === 'x') root.nodes[1].replaceWith('q { q: 4 }')
+    }
+  })
+  equal(seen, ['x', 'q', 'b'])
+})
+
+test('walk() visits a replacement passed twice only once', () => {
+  let root = parse('a { a: 0 } b { b: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      let x = new Rule({ selector: 'x' }).append({ prop: 'x', value: '1' })
+      node.replaceWith(x, x)
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['x', 'b'])
+})
+
+test('walk() visits a replacement moved over another one only once', () => {
+  let root = parse('a { a: 0 } b { b: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      let x = new Rule({ selector: 'x' }).append({ prop: 'x', value: '1' })
+      let y = new Rule({ selector: 'y' }).append({ prop: 'y', value: '2' })
+      node.replaceWith(x, y)
+      y.replaceWith(x)
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['x', 'b'])
+})
+
+test('walk() keeps the first replacement if original is replaced again', () => {
+  let root = parse('a { a: 0 } b { b: 3 }')
+  let seen: string[] = []
+  root.walk(node => {
+    if (node.type === 'rule' && node.selector === 'a') {
+      node.replaceWith('x { x: 1 }')
+      root.append(node)
+      node.replaceWith('y { y: 2 }')
+    } else if (node.type === 'decl') {
+      seen.push(node.prop)
+    }
+  })
+  equal(seen, ['x', 'b', 'y'])
+})
+
+test('walk() stops tracking replacements after an error', () => {
+  let root = parse('a { a: 0 } b { b: 3 }')
+  throws(() => {
+    root.walk(node => {
+      if (node.type === 'rule' && node.selector === 'a') {
+        node.replaceWith('x { x: 1 } y { y: 2 }')
+      } else if (node.type === 'decl') {
+        throw new Error('stop')
+      }
+    })
+  }, /stop/)
+
+  let seen: string[] = []
+  root.walkDecls(decl => {
+    seen.push(decl.prop)
+  })
+  equal(seen, ['x', 'y', 'b'])
+})
+
 test.run()
