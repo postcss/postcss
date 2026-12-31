@@ -70,4 +70,17 @@ test('prints its object type', () => {
   is(Object.prototype.toString.call(result), '[object LazyResult]')
 })
 
+test('ignores null return values from plugins and visitors', async () => {
+  let fnPlugin = (() => null) as any
+  let visitorPlugin = {
+    Once: () => null,
+    postcssPlugin: 'null-visitor',
+    Rule: () => null
+  } as any
+  let proc = new Processor([fnPlugin, visitorPlugin])
+
+  is(proc.process('a {}', { from: undefined }).css, 'a {}')
+  is((await proc.process('a {}', { from: undefined })).css, 'a {}')
+})
+
 test.run()
