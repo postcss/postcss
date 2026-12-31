@@ -34,6 +34,23 @@ test('adds warning', () => {
   equal(result.messages, [warning])
 })
 
+test('keeps the plugin name local to each warning', () => {
+  let opts = { word: 'red' }
+  function plugin(name: string): Plugin {
+    return {
+      Once(css, { result }) {
+        result.warn('Avoid red', opts)
+      },
+      postcssPlugin: name
+    }
+  }
+  let plugins = [plugin('one'), plugin('two')]
+  let result = postcss(plugins).process('a{color:red}').sync()
+
+  equal(result.warnings().map(i => i.plugin), ['one', 'two'])
+  equal(opts, { word: 'red' })
+})
+
 test('allows to override plugin', () => {
   let plugin: Plugin = {
     Once(css, { result }) {
