@@ -1004,7 +1004,8 @@ function original(map: SourceMap, line: number, column: number): any {
 
 function eachColumn(css: string, file: string, source: string): string {
   let map = new SourceMapGenerator({ file })
-  for (let column = 0; column < css.length; column++) {
+  let start = css[0] === '\uFEFF' ? 1 : 0
+  for (let column = start; column < css.length; column++) {
     map.addMapping({
       generated: { column, line: 1 },
       original: { column: 0, line: column + 1 },
@@ -1034,6 +1035,21 @@ test('shows original position in errors for CSS with BOM', () => {
     map: { prev: eachColumn(css, 'a.css', 'a.scss') }
   })
   is((root.first as Rule).first!.error('test').line, 4)
+})
+
+test('uses previous source map from PostCSS for CSS with BOM', () => {
+  let opts = { from: 'a.css', to: 'a.css' }
+  let map = { annotation: false, inline: false }
+  let result1 = postcss([() => {}]).process('\uFEFFa{}b{c:d}', { ...opts, map })
+  let prev = result1.map.toString()
+  let result2 = postcss([() => {}]).process(result1.css, {
+    ...opts,
+    map: { ...map, prev }
+  })
+  is(result2.map.toJSON().mappings, result1.map.toJSON().mappings)
+
+  let root = postcss.parse(result1.css, { from: 'a.css', map: { prev } })
+  is((root.last as Rule).error('test').column, 4)
 })
 
 test.run()
