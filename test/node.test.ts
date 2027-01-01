@@ -81,6 +81,16 @@ test('error() shows the whole document', () => {
   is(root.source!.input.css, '\na { color: x }\n')
 })
 
+test('error() shows the changed document', () => {
+  let root = parse('a{}', { document: '<style>a{}</style>' })
+  let { input } = root.source!
+  is(root.first!.error('Test').source, '<style>a{}</style>')
+  is(root.first!.error('Test').source, '<style>a{}</style>')
+
+  input.document = '<p></p><style>a{}</style>'
+  is(root.first!.error('Test').source, input.document)
+})
+
 test('error() highlights word in multiline string', () => {
   let root = parse('a { color: red\n           x }')
   let a = root.first as Rule
