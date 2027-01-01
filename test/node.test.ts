@@ -1,6 +1,6 @@
 import { resolve } from 'path'
 import { test } from 'uvu'
-import { equal, is, not, type } from 'uvu/assert'
+import { equal, is, match, not, type } from 'uvu/assert'
 
 import postcss, {
   AnyNode,
@@ -53,6 +53,32 @@ test('error() highlights word', () => {
     error.showSourceCode(false),
     '> 1 | a { color: x red }\n' + '    |            ^'
   )
+})
+
+test('error() shows the whole document', () => {
+  let document = '<html>\n<style>\na { color: x }\n</style>\n</html>'
+  let root = parse('\na { color: x }\n', { document, from: '/a.html' })
+  let color = (root.first as Rule).first as Declaration
+  // Parser errors use positions inside CSS
+  is(root.source!.input.fromOffset(1)?.line, 2)
+
+  // Offset the source location to mimic syntaxes like `postcss-html`
+  color.source = {
+    end: { column: 12, line: 3, offset: 27 },
+    input: color.source!.input,
+    start: { column: 5, line: 3, offset: 19 }
+  }
+
+  let error = color.error('Wrong color', { word: 'x' })
+  is(error.line, 3)
+  is(error.column, 12)
+  is(error.source, document)
+  is(error.input?.source, document)
+  is(error.input?.offset, document.indexOf('x }'))
+  is(error.input?.endOffset, document.indexOf('x }') + 1)
+  match(error.showSourceCode(false), '> 3 | a { color: x }')
+  is(root.source!.input.fromOffset(1)?.line, 2)
+  is(root.source!.input.css, '\na { color: x }\n')
 })
 
 test('error() highlights word in multiline string', () => {
