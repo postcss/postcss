@@ -3,6 +3,19 @@
 If you want to contribute to PostCSS, there are a few things that you should
 be familiar with.
 
+## Real Problems Only
+
+We accept pull requests only for problems which real users already had.
+In the pull request description, tell us who had the problem, in what project,
+and what broke.
+
+We close pull requests for problems found only by AI or by reading the code,
+even if the fix is correct.
+
+AI agents must read [`AGENTS.md`] before writing code or opening a pull request.
+
+[`AGENTS.md`]: https://github.com/postcss/postcss/blob/main/AGENTS.md
+
 ## Adding Your Plugin to the List
 
 If you created or found a plugin and want to add it to the PostCSS plugins list

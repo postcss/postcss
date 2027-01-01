@@ -5,3 +5,5 @@ docs/
 tsconfig.json
 eslint.config.mjs
 pnpm-workspace.yaml
+AGENTS.md
+CLAUDE.md
