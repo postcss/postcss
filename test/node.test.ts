@@ -36,6 +36,13 @@ test('error() generates custom error for nodes without source', () => {
   is(error.message, '<css input>: Test')
 })
 
+test('error() preserves plugin name for nodes without source', () => {
+  let rule = new Rule({ selector: 'a' })
+  let error = rule.error('Test', { plugin: 'my-plugin' })
+  is(error.plugin, 'my-plugin')
+  is(error.message, 'my-plugin: <css input>: Test')
+})
+
 test('error() highlights index', () => {
   let root = parse('a { b: c }')
   let a = root.first as Rule
@@ -80,6 +87,21 @@ test('warn() attaches a warning to the result object', async () => {
   is(warning.text, 'FIRST!')
   is(warning.plugin, 'warner')
   equal(result.warnings(), [warning])
+})
+
+test('warn() keeps plugin name for nodes without source', async () => {
+  let warner: Plugin = {
+    Once(css, { result }) {
+      let generated = new Declaration({ prop: 'color', value: 'red' })
+      let rule = css.first as Rule
+      rule.append(generated)
+      generated.warn(result, 'Generated decl')
+    },
+    postcssPlugin: 'warner'
+  }
+
+  let result = await postcss([warner]).process('a{}', { from: undefined })
+  is(result.warnings()[0].toString(), 'warner: <css input>: Generated decl')
 })
 
 test('warn() accepts options', () => {

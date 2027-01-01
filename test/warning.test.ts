@@ -77,6 +77,12 @@ test('generates warning without source', () => {
   is(warning.toString(), '<css input>: text')
 })
 
+test('generates warning with plugin and node without source', () => {
+  let node = decl({ prop: 'color', value: 'black' })
+  let warning = new Warning('text', { node, plugin: 'plugin' })
+  is(warning.toString(), 'plugin: <css input>: text')
+})
+
 test('has line and column is undefined by default', () => {
   let warning = new Warning('text')
   type(warning.line, 'undefined')
