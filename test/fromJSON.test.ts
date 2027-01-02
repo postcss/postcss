@@ -63,6 +63,19 @@ test('rehydrates an array of Nodes via JSON.stringify', () => {
   instance(rehydrated[0].source?.input, Input)
 })
 
+test('passes shared inputs when rehydrating an array of Nodes', () => {
+  let root = postcss.parse('.cls { color: orange; }', { from: 'a.css' })
+  let rootJson = JSON.parse(JSON.stringify(root.toJSON()))
+  let rehydratedRoot = postcss.fromJSON(rootJson)
+  if (!(rehydratedRoot instanceof Root)) throw new Error('Expected Root')
+  let inputs = [rehydratedRoot.source!.input]
+
+  let rehydrated = (postcss.fromJSON as any)(rootJson.nodes, inputs)
+  instance(rehydrated[0], Rule)
+  is(rehydrated[0].source?.input, inputs[0])
+  is(rehydrated[0].nodes[0].source?.input, inputs[0])
+})
+
 test('throws when rehydrating an invalid JSON AST', () => {
   throws(() => {
     postcss.fromJSON({ type: 'not-a-node-type' })
