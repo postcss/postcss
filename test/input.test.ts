@@ -4,7 +4,7 @@ import { SourceNode } from 'source-map-js'
 import { test } from 'uvu'
 import { equal, is } from 'uvu/assert'
 
-import { Input } from '../lib/postcss.js'
+import { Input, parse } from '../lib/postcss.js'
 
 function urlOf(file: string): string {
   return pathToFileURL(join(__dirname, file)).toString()
@@ -102,6 +102,22 @@ test('origin() returns source position with source map', () => {
     line: 1,
     url: urlOf('b.css')
   })
+})
+
+test('origin() ignores an exclusive end mapped to the next file', () => {
+  let node = new SourceNode(null, null, null, [
+    new SourceNode(51, 0, 'a.css', 'a{color:red}'),
+    new SourceNode(1, 0, 'b.css', 'b{color:blue}')
+  ])
+  let from = join(__dirname, 'all.css')
+  let { code, map } = node.toStringWithSourceMap({ file: from })
+  let root = parse(code, { from, map: { prev: map } })
+  let error = root.first!.error('Bad rule')
+  is(error.file, join(__dirname, 'a.css'))
+  is(error.line, 51)
+  is(error.endLine, undefined)
+  is(error.endColumn, undefined)
+  is(error.input!.endColumn, 13)
 })
 
 test('origin() does not mix undefined and null when end position is unmapped', () => {
